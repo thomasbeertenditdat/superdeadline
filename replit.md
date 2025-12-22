@@ -40,8 +40,14 @@ Preferred communication style: Simple, everyday language.
 - **Urgency-based Organization**: Tasks are automatically categorized as overdue, due soon, later, or done
 - **Path Aliases**: `@/` maps to `./client`, `@shared/` maps to `./shared` for clean imports
 
+### Voice Mode
+- **Audio Recording**: Uses expo-audio for microphone input with permission handling
+- **Transcription**: Backend `/api/voice/transcribe` endpoint uses OpenAI Whisper API
+- **UI Flow**: VoiceModeModal manages idle/listening/processing/error states with animated feedback
+- **Integration**: Transcribed text flows through existing chat pipeline for task creation
+
 ### Screen Structure
-1. **Input Screen**: Chat interface for task capture with AI processing
+1. **Input Screen**: Chat interface for task capture with AI processing, includes Voice Mode button
 2. **Work Screen**: Segmented task list filtered by urgency level
 3. **Settings Screen**: Check-in time configuration and account management
 4. **Task Detail Screen**: Full task view with snooze and completion actions
