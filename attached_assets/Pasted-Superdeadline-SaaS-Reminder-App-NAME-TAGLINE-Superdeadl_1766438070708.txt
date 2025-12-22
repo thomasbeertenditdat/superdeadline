@@ -1,0 +1,982 @@
+Superdeadline — SaaS Reminder App
+NAME & TAGLINE
+Superdeadline
+Turn to-do chaos into done.
+BRANDING
+
+
+CORE PROMISE
+“Say it once. I’ll follow up intelligently until it’s done.”
+This is not a todo list. It’s an external memory that protects deadlines and keeps pulling tasks back into your attention at the right moments until they’re completed.
+
+THE PROBLEM WE SOLVE
+People start tasks with good intentions, but:
+it disappears from their mind
+they forget to follow up
+it comes back as stress / conflict / guilt
+classic todo apps fail because they require too much manual management (setting reminders, maintaining lists, picking priorities)
+Superdeadline solves this with:
+frictionless capture (chaos allowed)
+automatic planning (a reminder plan, not a single ping)
+behavior-driven follow-up (it adapts based on snooze/ignore/done)
+
+DIFFERENTIATORS
+1) Chaos-allowed capture (chat-first, voice later)
+Input feels like a chat conversation.
+Phase 1 (MVP): typed chat
+Phase 2: voice input → transcript → interpretation
+Users can ramble:
+“Uh yeah we still need to make that photo book for Lowie… it has to be done before Christmas… and I don’t want to be late again.”
+Superdeadline turns chaos into a clean task.
+No tags. No projects. No priorities.
+Just: capture → interpret → schedule.
+
+2) Deadlines are always set (even if the user doesn’t provide one)
+The system needs a deadline to plan reminders. Superdeadline handles this automatically:
+If a clear deadline is provided (date, holiday, “before Friday”, “next week”), it uses it.
+If the user gives a fuzzy timeframe (“this month”, “sometime soon”), it assigns a reasonable deadline within that timeframe and marks it as needs confirmation.
+If there is no time info at all, Superdeadline assigns a smart default deadline (e.g., 7 days from now) so the task enters the system immediately, and it asks later (at a calm moment) whether that deadline should move sooner or later.
+
+3) Smart reminder engine (unfair advantage)
+Not: “ping on date X.”
+Yes: a reminder plan based on:
+deadline (user-provided or system-assigned)
+status / progress
+behavior (snooze, ignore, done)
+Example: “Photo book for Lowie, done 10 days before Christmas”
+Superdeadline automatically creates a plan:
+10 days before: reminder + “what’s your next step?”
+7 days before: reminder
+3 days before: reminder (more direct)
+1 day before: reminder with 1-tap: schedule 30 min tonight
+overdue: daily at a fixed check-in time until it’s done (not random)
+Key principle:
+Snooze is not “push away.” Snooze means “when then?” and becomes the new trigger.
+Snoozing always results in a concrete next moment.
+
+MVP (RIDICULOUSLY SMALL, BUT USEFUL)
+If you build too much, you become “another todo app.”
+The MVP is: 3 screens + push notifications + a reminder engine.
+1) The Input — chaos in, structure out
+Chat input (text)
+Mic button (disabled / “coming soon”)
+Superdeadline interprets → creates a task → assigns a deadline if needed → schedules reminders automatically
+2) The Work — clarity without list management
+All tasks visible, sorted by urgency:
+Overdue
+Due soon
+Later
+Focus on getting things done, not organizing.
+3) The Detail — simple, actionable task view
+Title
+Deadline (user-provided or system-assigned)
+History (optional): last reminder, next reminder
+Done button (stops all reminder loops)
+
+REMINDER TYPES (MUST-HAVE FOR V1)
+Deadline ramp-up: more frequent as the deadline approaches
+Overdue nag: once per day at a fixed check-in time (e.g. 20:30)
+Escalation after repeated snoozes/ignores:
+Is this still important?
+Should I move the deadline sooner or later?
+Do you want to pause this task?
+
+STACK (VIBE-CODE FRIENDLY)
+Frontend
+Expo (React Native)
+one codebase → iOS + Android
+push notifications are feasible
+optional web later
+Backend (boring and reliable)
+Supabase (Postgres + Auth)
+tasks
+reminder scheduling data
+user settings (check-in time)
+Reminder engine: server-side (important)
+Reminders should not live only locally on the phone.
+Server-side is needed for:
+device switching
+reliability
+behavior-driven escalation
+AI interpretation (chaos → structure)
+Input (text, later voice transcript)
+LLM converts it into a task object:
+title
+deadline (explicit, inferred, or system-assigned default)
+optional: extracted context (“for Lowie”, “Christmas”)
+optional: next-step question (“What’s the next step?”)
+
+FIRST MILESTONE (MUST WORK BEFORE ANYTHING ELSE)
+Create task (including system-assigned deadline when missing)
+Generate reminder plan automatically
+Push notification end-to-end
+Done stops everything
+Only then: voice
+
+Replit AI Master Prompt: “Superdeadline” (Expo + Supabase + Push + Smart Reminders)
+You are a senior full-stack engineer. Build a V1 of Superdeadline, a reminder app that turns messy “to-do chaos” into “done” by automatically creating tasks from chat-like input and sending intelligent push reminders until the task is completed.
+Product rules (non-negotiable)
+Users should never have to choose reminder “intensity”. Remove that concept entirely.
+
+
+App must be chaos allowed: user can ramble, and the system extracts a task.
+
+
+Every task must end up with a due date (even if the user didn’t provide one).
+
+
+No arbitrary limits like “max 3–7 tasks”. Show all tasks, sorted by urgency.
+
+
+Push reminders must be server-driven (not only local notifications), so the system remains reliable across device changes.
+
+
+
+1) Deliverables
+1. Mobile app (Expo React Native, TypeScript)
+Three core screens:
+Input (Chat)
+
+
+A chat-like composer where the user types a messy request.
+
+
+Messages appear in a chat history (minimal, not a full assistant).
+
+
+On send: call backend to create a task from the raw input (LLM parse server-side).
+
+
+Work (Task List)
+
+
+Displays all tasks sorted by urgency:
+
+
+Overdue first
+
+
+Due soon
+
+
+Later
+
+
+Filters/tabs: All / Overdue / Due soon / Later / Done (optional for V1).
+
+
+Detail (Task View)
+
+
+Title
+
+
+Due date (and whether it was inferred/default)
+
+
+Status + actions: Done, Snooze
+
+
+Show next scheduled reminder time (optional but helpful)
+
+
+Push notifications:
+Must register for push on first app start after login.
+
+
+Store the Expo push token in backend.
+
+
+Tapping notification opens the task detail (deep link).
+
+
+Auth:
+Use Supabase Auth (email magic link is fine; keep it simple).
+
+
+App must be usable after login.
+
+
+2. Backend (Node/Express or Fastify, TypeScript)
+Responsibilities:
+Parse raw user input into structured task fields (OpenAI API)
+
+
+Create tasks in Supabase
+
+
+Store device push tokens
+
+
+Run a scheduled job that sends push notifications via Expo Push API
+
+
+Handle task actions: done, snooze
+
+
+3. Supabase database schema + RLS
+Tables for tasks + devices + reminder log (minimal)
+
+
+Row Level Security so users can only see their own data
+
+
+Migrations / SQL provided
+
+
+4. README
+Setup instructions (Supabase project, env vars, running locally)
+
+
+Architecture notes (what runs where)
+
+
+How to deploy on Replit (app + worker cron)
+
+
+
+2) Tech stack decisions (keep pragmatic, growth-ready)
+Mobile
+Expo SDK (latest stable)
+
+
+React Navigation
+
+
+TypeScript
+
+
+Minimal state: React Query or TanStack Query (optional but recommended)
+
+
+Supabase JS client for auth + data fetch
+
+
+Deep linking + notification handlers
+
+
+Backend
+Node.js + TypeScript
+
+
+Express (simple) OR Fastify (fine)
+
+
+Supabase server client using service role key (only on server)
+
+
+Expo push notifications using expo-server-sdk
+
+
+A scheduler:
+
+
+V1: Node process runs a cron loop (e.g. every 1 minute) inside Replit
+
+
+Keep code structured so we can move to a dedicated worker later
+
+
+OpenAI
+Use OpenAI Chat Completions to parse text into JSON (strict schema)
+
+
+Put API key in env vars, never in client
+
+
+
+3) Data model (Supabase)
+Create these tables:
+tasks
+id (uuid, pk)
+
+
+user_id (uuid, fk -> auth.users)
+
+
+title (text, required)
+
+
+notes (text, nullable)
+
+
+due_at (timestamptz, required)
+
+
+due_source (text enum: explicit, inferred, default)
+
+
+needs_confirmation (boolean, default false) // for fuzzy deadlines we inferred
+
+
+status (text enum: active, done, archived; default active)
+
+
+completed_at (timestamptz, nullable)
+
+
+snoozed_until (timestamptz, nullable)
+
+
+last_reminded_at (timestamptz, nullable)
+
+
+next_reminder_at (timestamptz, nullable)
+
+
+created_at, updated_at (timestamptz)
+
+
+devices
+id (uuid, pk)
+
+
+user_id (uuid)
+
+
+expo_push_token (text, unique)
+
+
+platform (text: ios | android | web optional)
+
+
+is_active (boolean, default true)
+
+
+created_at, updated_at
+
+
+reminder_log (optional but useful for debugging)
+id (uuid, pk)
+
+
+task_id (uuid)
+
+
+user_id (uuid)
+
+
+sent_at (timestamptz)
+
+
+type (text: due_ramp, overdue_daily, snooze_followup)
+
+
+result (text: ok | error)
+
+
+error_message (text, nullable)
+
+
+RLS
+tasks/devices/reminder_log: user can only read/write rows where user_id = auth.uid()
+
+
+Server uses service role key for the reminder worker + parsing endpoints.
+
+
+Provide a single SQL migration file for this.
+
+4) Deadline policy (always set a due date)
+When parsing input:
+If user provides a clear deadline: use it (due_source=explicit)
+
+
+If user provides fuzzy timeframe (e.g. “this month”, “sometime next week”):
+
+
+Convert to a reasonable date inside that timeframe
+
+
+due_source=inferred
+
+
+needs_confirmation=true
+
+
+If no time info at all:
+
+
+Set due_at = now + 7 days (local time Europe/Brussels)
+
+
+due_source=default
+
+
+needs_confirmation=false for V1 (don’t nag yet), but store due_source
+
+
+Do NOT ask the user extra questions in V1. Just create the task and move on.
+
+5) Reminder engine (server-driven)
+Goal: “Say it once. I’ll follow up intelligently until it’s done.”
+We need a simple, reliable schedule that works now and can evolve later.
+Core rules
+Never send reminders for tasks with status != active
+
+
+If task is snoozed (snoozed_until > now): do not send reminders until then
+
+
+When a reminder is sent, update:
+
+
+last_reminded_at = now
+
+
+next_reminder_at = computed next time
+
+
+Scheduling algorithm (V1)
+Compute reminder cadence based on time-to-due:
+Let t = due_at - now
+If overdue (t <= 0):
+send at the user’s daily check-in time (default 20:30 Europe/Brussels)
+
+
+if it’s past check-in today, schedule tomorrow at check-in
+
+
+If due in the future:
+t > 7 days: next reminder in 3 days
+
+
+3 < t <= 7 days: next reminder in 1 day
+
+
+1 < t <= 3 days: next reminder in 12 hours
+
+
+t <= 24 hours: next reminder in 4 hours (but cap at max 2 reminders/day if you want to avoid spam)
+
+
+Also:
+If needs_confirmation=true and due_source=inferred:
+
+
+add a gentle “confirmation” reminder once, at next check-in time:
+ “I set this due date to X. Is that okay?” (optional; can be postponed to V2)
+
+
+Worker loop
+Run every minute:
+fetch tasks where:
+
+
+status = active
+
+
+(next_reminder_at is null OR next_reminder_at <= now)
+
+
+(snoozed_until is null OR snoozed_until <= now)
+
+
+for each task:
+
+
+find active device tokens for user
+
+
+send Expo push message
+
+
+compute next_reminder_at
+
+
+write reminder_log
+
+
+
+6) Notification interactions (V1)
+Notification content:
+Title: “Superdeadline”
+
+
+Body: task title + due context (“Due in 2 days” / “Overdue”)
+
+
+Actions:
+Minimum: tap opens task detail
+
+
+V1 optional: add in-app buttons:
+
+
+Done
+
+
+Snooze (opens detail with quick snooze options: 2h / tonight / tomorrow morning)
+
+
+If action buttons are complex, keep V1 simple: just tap-to-open.
+
+7) API design (backend endpoints)
+Base: /api
+Auth
+Client uses Supabase auth directly (no custom auth needed).
+
+
+Tasks
+POST /tasks
+ Body: { rawInput: string }
+ Server:
+
+
+Parse rawInput with OpenAI into { title, notes?, due_at?, due_source, needs_confirmation }
+
+
+If due_at missing, apply default due policy
+
+
+Create task in Supabase with next_reminder_at computed
+
+
+Return created task
+
+
+GET /tasks
+ Returns active tasks by default; support query params status=active|done|all
+
+
+GET /tasks/:id
+
+
+POST /tasks/:id/done
+ Sets status=done, completed_at=now, clears next_reminder_at
+
+
+POST /tasks/:id/snooze
+ Body: { until: ISOString }
+ Sets snoozed_until and next_reminder_at = until
+
+
+Devices
+POST /devices/register
+ Body: { expoPushToken: string, platform: string }
+ Upsert by token + user_id
+
+
+
+8) OpenAI parsing (strict JSON)
+Implement a server function parseTask(rawInput, now, timezone) that calls OpenAI and returns strict JSON.
+Return schema:
+{
+  "title": "string",
+  "notes": "string|null",
+  "due_at": "ISO8601 string|null",
+  "due_source": "explicit|inferred|null",
+  "needs_confirmation": "boolean|null"
+}
+
+Rules:
+If user said “before Christmas”, interpret as a date (use current year; if already passed, use next year).
+
+
+If user said “next week”, infer a due date (e.g. next Friday at 18:00 local) and mark needs_confirmation=true.
+
+
+If uncertain, leave due_at=null so the default policy assigns +7 days.
+
+
+Do not invent long notes. Keep notes minimal.
+
+9) Project structure (keep clean)
+Monorepo in Replit:
+/apps/mobile (Expo app)
+
+
+/apps/api (Node API + worker scheduler)
+
+
+/packages/shared (optional: shared types, zod schemas)
+
+
+Use shared types (Task, Device) to avoid drift.
+
+10) Engineering standards (pragmatic, growth-ready)
+TypeScript everywhere
+
+
+Use Zod for input validation (API requests + OpenAI responses)
+
+
+Centralized config loader for env vars with validation
+
+
+Error handling:
+
+
+API returns structured errors { code, message }
+
+
+Log server errors with context (but don’t leak secrets)
+
+
+Keep secrets only on server
+
+
+Avoid premature complexity, but write code as if it will be maintained:
+
+
+services folder for business logic
+
+
+routes/controllers separated
+
+
+small functions with tests where it matters (parsing + scheduling)
+
+
+Minimal tests:
+Unit test: scheduling function (given due_at and now → next_reminder_at)
+
+
+Unit test: default deadline policy
+
+
+
+11) Environment variables
+Backend .env example:
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_ANON_KEY=  # optional for server reads; client uses it in app
+OPENAI_API_KEY=
+EXPO_ACCESS_TOKEN=  # if needed for sending pushes (optional depending on approach)
+APP_TIMEZONE=Europe/Brussels
+DEFAULT_CHECKIN_TIME=20:30
+
+Mobile app config (Expo):
+Supabase URL + anon key (safe for client)
+
+
+API base URL
+
+
+
+12) Acceptance criteria (Definition of Done)
+V1 is done when:
+A user can sign up/login via Supabase auth in the app
+
+
+User can type a messy request in chat and a task is created
+
+
+Task appears in list, sorted by urgency
+
+
+Task detail shows due date and status
+
+
+Server schedules reminders and sends push notifications to the device
+
+
+Tapping a notification opens the correct task detail
+
+
+Marking a task “Done” stops further notifications
+
+
+
+13) Build order (so you don’t get stuck)
+Supabase schema + RLS + local smoke test
+
+
+Backend:
+
+
+POST /tasks with default deadline (no OpenAI yet)
+
+
+Register device token
+
+
+Worker sends a test push
+
+
+Mobile app:
+
+
+auth
+
+
+task create (raw input) + list + detail
+
+
+push token registration
+
+
+Add OpenAI parsing
+
+
+Add reminder scheduling logic + logs
+
+
+
+Now implement this entire system. Keep it simple, but keep the architecture clean so it can grow.
+
+Branding
+
+Hier is een volledig brand document (design system) dat de look & feel distilleert uit je screenshots: Instantly.ai (clean, airy, trust/SaaS) + Framer Wireframer (aurora-gradient, dark surfaces, glow/gradient stroke). Dit is geschreven als exacte UI-tokens + componentregels, zodat een AI het heel consistent kan namaken.
+
+1) Brand essence
+Positionering (visueel):
+“Modern SaaS” = veel witruimte, duidelijke hiërarchie, rustige UI
+“AI-native” = aurora gradients, glow accents, dark command surfaces
+Kerngevoelens:
+Helder, betrouwbaar, premium-light
+Speels maar niet childish
+“Effortless power” (alles voelt simpel, maar high-tech)
+
+2) Kleurensysteem
+2.1 Neutrals (Instantly-achtig)
+Gebruik dit als default light theme.
+Ink / tekst: #09090C
+Body tekst: #2B2F38
+Muted tekst: #667085
+Subtle tekst: #98A2B3
+Page bg: #F4F5F8
+Surface 1 (cards): #FFFFFF
+Surface 2 (subtle panels): #EFF2F7
+Surface 3 (tinted panels): #E7ECF5
+Border default: #E5E6EA
+Border subtle: rgba(9,9,12,0.08)
+2.2 Brand primaries (blauw/paars)
+Dit zijn de kleuren die je in de screenshots echt terugziet.
+Blue
+Brand Blue 700: #0E67DD
+Brand Blue 600 (primary CTA): #1079FC
+Brand Blue 500: #0A96F8
+Indigo/Violet
+Indigo 600: #5A5CEE
+Violet 700 (deep): #5C13A0
+Violet 500 (bright): #A855F7
+Lavender 400: #9F5FF0
+Cyan/Magenta (Framer-achtige glow)
+Cyan 500: #00FFFF
+Cyan 600: #00B1FF
+Magenta 500: #DC6DDB
+2.3 Dark theme (Framer-achtig)
+Gebruik dit voor “AI sections”, CTA bands, modals, command bar, hero-achtergronden.
+Dark bg: #07060B
+Dark surface: #0B0B12
+Dark elevated: #121124
+Dark border: rgba(255,255,255,0.10)
+Dark text: rgba(255,255,255,0.92)
+Dark muted: rgba(255,255,255,0.70)
+
+3) Gradients (signature)
+3.1 Aurora background (grote, zachte gloed)
+Gebruik: hero-secties, dark CTA bands, behind-the-scenes AI vibe.
+Aurora (Dark)
+Base: #07060B
+Radials:
+Cyan/Blue glow links: rgba(16,121,252,0.85) / rgba(0,255,255,0.55)
+Violet/Magenta glow rechts: rgba(168,85,247,0.75) / rgba(220,109,219,0.55)
+Regel: altijd blurred, groot, zacht (geen harde gradients).
+3.2 Spectral stroke (gradient border)
+Gebruik: command bar, special inputs, highlight cards.
+Gradient stops (links → rechts):
+#00FFFF → #00B1FF → #1079FC → #A855F7 → #DC6DDB
+Stroke dikte: 2px (exact zoals de command pill aanvoelt)
+3.3 Pastel feature panels (Instantly-achtig)
+Gebruik: feature blocks achter product screenshots.
+Mint panel: #DDF3E6
+Sky panel: #DCEBFF
+Lime hint: #DDEDAC (spaarzaam, als accent)
+
+4) Typografie
+Font family (aanrader om exact “SaaS modern” te krijgen):
+Primary: Inter Variable
+Fallback: system-ui, -apple-system, Segoe UI, Roboto
+Font weights
+400 (body)
+500 (UI labels)
+600 (subheads, buttons)
+700 (hero headlines)
+Type scale (px)
+Display XL: 56 / lh 64 / w 700
+Display L: 44 / lh 52 / w 700
+H1: 36 / lh 44 / w 700
+H2: 28 / lh 36 / w 700
+H3: 22 / lh 30 / w 600
+Body L: 18 / lh 28 / w 400
+Body: 16 / lh 26 / w 400
+Small: 14 / lh 22 / w 400
+Micro: 12 / lh 18 / w 500
+Stijlregel (Instantly-achtig):
+Headlines kort en “scannable”
+1 kernwoord in Brand Blue 600 of gradient-highlight
+
+5) Layout & spacing
+Grid
+Desktop: 12 columns
+Container max width: 1200px
+Gutter: 24px
+Section padding: 96px top/bottom (desktop), 64px (tablet), 48px (mobile)
+Spacing scale (8pt system + fijne steps)
+4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96
+Density
+Marketing pages: roomy (veel wit)
+App UI: medium (maar nog steeds “calm”)
+
+6) Border radius (exacte set)
+Dit is belangrijk voor de “Instantly + Framer” mix.
+Radius XS: 8px (chips, kleine tags)
+Radius SM: 12px (buttons, inputs)
+Radius MD: 16px (cards)
+Radius LG: 24px (sections/panels)
+Radius XL: 32px (hero panels / large containers)
+Radius 2XL: 40px (special frames / big modals)
+Radius Command: 48px (de Framer-achtige command bar/pill)
+Pill: 9999px (badges)
+
+7) Borders & shadows
+7.1 Borders
+Light cards: 1px solid #E5E6EA
+Subtle separators: 1px solid rgba(9,9,12,0.06)
+Dark surfaces: 1px solid rgba(255,255,255,0.10)
+Gradient stroke (special): 2px spectral gradient
+7.2 Shadows (zacht, “floating”)
+Shadow SM (cards)
+0 1px 2px rgba(9,9,12,0.06), 0 8px 24px rgba(9,9,12,0.08)
+Shadow MD (floating screenshots)
+0 12px 40px rgba(9,9,12,0.12)
+Shadow LG (hero overlays)
+0 20px 70px rgba(9,9,12,0.18)
+Glow (dark theme accent)
+0 0 0 1px rgba(255,255,255,0.08), 0 0 40px rgba(16,121,252,0.25)
+
+8) Component specs (copy-paste voor AI)
+8.1 Buttons
+Primary
+Height: 44px (desktop), 40px (mobile)
+Padding: 0 18px
+Radius: 12px
+Bg: #1079FC
+Text: white, weight 600
+Hover: bg → #0E67DD
+Focus ring: 0 0 0 3px rgba(16,121,252,0.30)
+Secondary
+Bg: white
+Border: 1px solid #E5E6EA
+Text: #2B2F38
+Hover: bg #EFF2F7
+Ghost
+Bg transparent, text #1079FC
+Hover: rgba(16,121,252,0.08)
+8.2 Cards (Instantly basis)
+Bg: #FFF
+Border: 1px solid #E5E6EA
+Radius: 16px
+Padding: 24px
+Shadow: Shadow SM
+Header spacing: 12px
+Icon bubble: 40px, radius 12px, bg #EFF2F7
+8.3 Feature panels (met pastel blok achter screenshot)
+Panel radius: 24px
+Panel padding: 28–32px
+Panel bg: mint/sky gradients (heel subtiel)
+Screenshot frame:
+bg: white
+border: 1px solid rgba(9,9,12,0.08)
+radius: 16px
+shadow: Shadow MD
+8.4 “Command Bar” (Framer signature element)
+Dit is je herkenbaarste element.
+Height: 92–104px (zoals in screenshot “Dani”)
+Radius: 48px
+Bg: rgba(11,11,18,0.92)
+Border: 2px spectral gradient stroke
+Inner padding: 28px (left), 22px (right)
+Text: 28–32px, weight 500/600, kleur rgba(255,255,255,0.90)
+CTA icon button inside:
+44x44
+radius: 12px
+bg: rgba(255,255,255,0.10)
+hover: rgba(255,255,255,0.16)
+8.5 Badges / tags
+Height: 26px
+Radius: 9999px
+Padding: 0 10px
+Bg: rgba(16,121,252,0.10)
+Text: #0E67DD, 12px, weight 600
+8.6 Links
+Default: #1079FC
+Hover underline (altijd)
+Visited: niet paars maken (blijft blue)
+
+9) Iconografie & illustraties
+Icons
+Style: outline, rounded caps
+Stroke: 1.5px
+Kleur: #1079FC of #667085 (muted)
+In cards: icon in soft bubble (bg #EFF2F7)
+Product visuals
+Gebruik “floating UI screenshots” met zachte schaduw
+Achtergrond: pastel panel + kleine abstracte blokjes (heel subtiel) → Instantly vibe
+In dark sections: screenshots op aurora background met glow rand
+
+10) Motion (micro-interactions)
+Duration: 160–220ms
+Easing: cubic-bezier(0.2, 0.8, 0.2, 1)
+Hover lift cards: translateY(-2px) + iets meer shadow
+Buttons: kleine brightness/contrast shift (geen extreme scale)
+Aurora backgrounds: héél trage gradient drift (optioneel) — “alive” maar niet druk
+
+11) Copy tone (UX writing)
+Kort, direct, positief
+“Tooling” woorden beperken bij KMO’s (geen jargon)
+CTA’s: “Start gratis”, “Bekijk demo”, “Probeer 14 dagen”
+AI-feel: “Laat ons dit voor je doen” i.p.v. “Prompt”
+
+12) Design tokens (exact, voor AI)
+{
+  "color": {
+    "ink": "#09090C",
+    "text": "#2B2F38",
+    "muted": "#667085",
+    "subtle": "#98A2B3",
+    "bg": "#F4F5F8",
+    "surface1": "#FFFFFF",
+    "surface2": "#EFF2F7",
+    "surface3": "#E7ECF5",
+    "border": "#E5E6EA",
+    "brandBlue700": "#0E67DD",
+    "brandBlue600": "#1079FC",
+    "brandBlue500": "#0A96F8",
+    "indigo600": "#5A5CEE",
+    "violet700": "#5C13A0",
+    "violet500": "#A855F7",
+    "lavender400": "#9F5FF0",
+    "cyan500": "#00FFFF",
+    "cyan600": "#00B1FF",
+    "magenta500": "#DC6DDB",
+    "darkBg": "#07060B",
+    "darkSurface": "#0B0B12",
+    "darkElevated": "#121124",
+    "darkBorder": "rgba(255,255,255,0.10)"
+  },
+  "radius": {
+    "xs": 8,
+    "sm": 12,
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "2xl": 40,
+    "command": 48,
+    "pill": 9999
+  },
+  "space": {
+    "4": 4, "8": 8, "12": 12, "16": 16, "20": 20, "24": 24,
+    "32": 32, "40": 40, "48": 48, "64": 64, "80": 80, "96": 96
+  },
+  "shadow": {
+    "sm": "0 1px 2px rgba(9,9,12,0.06), 0 8px 24px rgba(9,9,12,0.08)",
+    "md": "0 12px 40px rgba(9,9,12,0.12)",
+    "lg": "0 20px 70px rgba(9,9,12,0.18)",
+    "glow": "0 0 0 1px rgba(255,255,255,0.08), 0 0 40px rgba(16,121,252,0.25)"
+  }
+}
+
+
