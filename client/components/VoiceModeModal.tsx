@@ -116,11 +116,23 @@ export function VoiceModeModal({
     }
   };
 
+  const setupAudioMode = async () => {
+    try {
+      await AudioModule.setAudioModeAsync({
+        allowsRecording: true,
+      });
+    } catch (error) {
+      console.log("Audio mode setup error (non-critical):", error);
+    }
+  };
+
   const handleStartListening = async () => {
     if (state === "listening" || state === "processing") return;
 
     const hasPermission = await checkPermission();
     if (!hasPermission) return;
+
+    await setupAudioMode();
 
     setState("listening");
     setErrorMessage("");
@@ -130,9 +142,14 @@ export function VoiceModeModal({
     }
 
     try {
+      console.log("Preparing to record...");
+      await audioRecorder.prepareToRecordAsync();
+      console.log("Starting recording...");
       audioRecorder.record();
+      console.log("Recording started, isRecording:", audioRecorder.isRecording);
     } catch (error) {
       console.error("Start recording error:", error);
+      console.error("Error details:", JSON.stringify(error, Object.getOwnPropertyNames(error)));
       setState("error");
       setErrorMessage("Could not start recording");
     }
@@ -148,14 +165,16 @@ export function VoiceModeModal({
     }
 
     try {
-      await audioRecorder.stop();
-      const audioUri = audioRecorder.uri;
+      const stopResult = await (audioRecorder.stop() as Promise<string | undefined>);
+      const uri = stopResult || audioRecorder.uri;
       
-      if (!audioUri) {
+      console.log("Recording stopped, URI:", uri);
+      
+      if (!uri) {
         throw new Error("No audio recorded");
       }
 
-      const result = await VoiceService.transcribeAudio(audioUri, language);
+      const result = await VoiceService.transcribeAudio(uri, language);
       
       if (result.text && result.text.trim()) {
         setLastTranscript(result.text);
