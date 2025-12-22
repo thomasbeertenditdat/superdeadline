@@ -1,0 +1,260 @@
+Replit AI Prompt — Add Voice Mode (continuous capture → transcript → chat → tasks)
+
+You are a senior full-stack engineer working on an existing Expo (React Native) + Node backend + Supabase project called Superdeadline. Implement Voice Mode so users can speak tasks, the app transcribes them, mirrors the transcript into the chat interface, and creates tasks using the existing OpenAI-powered task parsing.
+
+Constraints:
+
+Keep it pragmatic (V1) but structured to grow.
+
+Must work on both iOS and Android in Expo.
+
+“Continuous listening” is only required while the Voice Mode screen is open (foreground). No background listening.
+
+Reuse existing parsing pipeline (we already have OpenAI key server-side).
+
+Respect the app’s language setting (Auto or chosen language) and keep outputs consistent.
+
+Deliverables:
+
+Mobile UI: Voice Mode experience integrated into Input tab
+
+Backend endpoint(s) for transcription (audio → text)
+
+Clean error handling and a good user experience
+
+README update
+
+1) Desired UX (what “great” looks like)
+Entry point
+
+On the Input (Chat) screen, add a microphone button.
+
+Tap mic opens a Voice Mode modal/screen.
+
+Voice Mode behavior (listening session)
+
+Voice Mode has 3 states:
+
+Idle: “Tap to start listening”
+
+Listening: clearly indicated (pulsing dot / waveform placeholder)
+
+Processing: “Transcribing…” then “Creating tasks…”
+
+User taps Start and can speak naturally.
+
+The system captures speech in segments and repeatedly:
+
+Transcribes a segment
+
+Adds the transcript to the chat as a user message bubble
+
+Creates tasks from the transcript (existing /tasks endpoint)
+
+Shows a compact “Added tasks” card (your existing pill UI) as the assistant/system reply
+
+Then automatically returns to Listening for the next segment (hands-free loop)
+
+How segmentation should work (pragmatic V1)
+
+Implement segmentation without overengineering:
+
+Option A (preferred if feasible with Expo): “silence-based auto-send”
+
+While listening, record audio and monitor volume metering.
+
+If silence lasts ~1.2s and at least ~1.5s of speech occurred, stop recording and send that segment for transcription.
+
+Auto-restart recording after processing, to keep “continuous listening”.
+
+Option B (fallback if metering is not reliable):
+
+“Tap to send segment”
+
+One big Start/Stop button:
+
+Start = record
+
+Stop = send the segment
+
+After processing, automatically start recording again (optional) or show “Tap to record next”.
+
+Either is acceptable, but prefer A if you can make it reliable.
+
+Feedback & controls
+
+Always show the last transcript as a small preview while processing.
+
+Provide:
+
+Stop Voice Mode (closes modal)
+
+Mute/Unmute feedback sounds optional (nice-to-have)
+
+If transcription fails, show a friendly inline error and allow retry of that segment.
+
+Chat mirroring requirement
+
+Every transcript segment must be inserted into the chat UI as if the user typed it.
+
+The created tasks response must appear in chat using the existing “task pills” UI.
+
+This makes voice a first-class input method, not a separate world.
+
+2) Mobile implementation (Expo)
+Libraries / approach
+
+Use Expo-compatible audio recording:
+
+Use expo-av (or the current recommended Expo audio recording API for your SDK)
+
+Use expo-file-system to read the recorded file
+
+Upload to backend via multipart/form-data
+
+Permissions:
+
+Request microphone permission on entering Voice Mode (with graceful denial message).
+
+Provide a Settings link if permission is denied.
+
+Audio constraints:
+
+Limit each segment to max ~30 seconds to avoid huge uploads and latency.
+
+Use a reasonable recording format supported on both platforms (e.g., m4a/aac if available).
+
+Deep integration:
+
+Voice Mode should live inside Input flow:
+
+after each transcript segment returns, call the same task creation flow used by typed chat
+
+reuse the same UI components for “Added tasks” pills
+
+State handling:
+
+Build a small state machine: idle | listening | processing | error
+
+Avoid race conditions:
+
+never process two segments at once
+
+queue segments if needed (simple array queue)
+
+3) Backend changes (Node)
+Add transcription endpoint
+
+Create an endpoint that accepts audio and returns transcript text.
+
+Endpoint
+
+POST /api/voice/transcribe
+
+Input: multipart form-data with file (audio) and optional metadata:
+
+language (e.g. "en", "nl", "fr") if known
+
+Output JSON:
+
+{
+  "text": "transcribed text",
+  "detected_language": "nl"
+}
+
+
+Implementation:
+
+Use OpenAI audio transcription (Whisper or current OpenAI transcription model).
+
+If a language is provided (from app settings), pass it as a hint.
+
+If not provided, let the model detect language.
+
+Important:
+
+Do not store audio long-term.
+
+Save temporary file only for processing, then delete.
+
+Validate file size and type; reject huge files.
+
+Keep parsing flow unchanged
+
+After transcription, the mobile client should call the existing task creation endpoint:
+POST /api/tasks { rawInput: transcriptText }
+
+Alternatively (optional optimization):
+Create a single endpoint:
+POST /api/voice/capture
+
+does transcription + task parse + creation in one go
+
+returns created tasks and the transcript
+This reduces client complexity, but it’s optional. Choose the simpler integration for your current codebase.
+
+4) Language integration (must be consistent)
+
+Use existing language selection logic:
+
+If user language is “Auto”, use device locale + first-input detection
+
+If user set a specific language, always use that
+
+Voice-specific rules:
+
+When sending /voice/transcribe, pass the language code when known (e.g. "nl" for Dutch).
+
+Ensure the downstream task parsing uses the same language so titles are consistent.
+
+Acceptance:
+
+If app language is Dutch, speaking Dutch produces Dutch transcripts and Dutch task titles.
+
+No mixed-language system replies.
+
+5) Acceptance criteria
+
+Voice Mode is complete when:
+
+User can start Voice Mode and record audio
+
+Audio is transcribed server-side using OpenAI
+
+Transcript appears in chat as a user message
+
+Tasks are created from the transcript and shown as task pills in chat
+
+User can keep speaking multiple segments in one session (continuous loop)
+
+Errors are handled gracefully (network fail, permission denied, transcription fail)
+
+Language consistency is maintained (no EN replies in NL mode)
+
+Performance:
+
+Typical segment roundtrip should feel reasonable (show progress states)
+
+Limit spam: one segment at a time, no overlapping requests
+
+6) Build order (follow this)
+
+Backend: implement /voice/transcribe with file upload + OpenAI transcription
+
+Mobile: add Voice Mode modal + recording + upload + transcript display
+
+Connect transcript → existing task creation flow
+
+Implement loop (auto-restart listening after processing)
+
+Polish UX and error states
+
+Update README with setup and permissions notes
+
+Now implement Voice Mode exactly like this. Keep code clean and modular:
+
+voiceRecordingService on mobile
+
+transcriptionRoute and transcriptionService on backend
+
+avoid duplicating task creation logic; reuse existing code paths

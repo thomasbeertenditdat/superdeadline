@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "node:http";
 import OpenAI from "openai";
+import { db } from "./db";
+import { userStats } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -86,6 +89,58 @@ Respond with valid JSON only:
     } catch (error) {
       console.error("Error parsing task:", error);
       res.status(500).json({ error: "Failed to parse task" });
+    }
+  });
+
+  app.get("/api/stats/:deviceId", async (req, res) => {
+    try {
+      const { deviceId } = req.params;
+      
+      if (!deviceId) {
+        return res.status(400).json({ error: "Device ID is required" });
+      }
+
+      const [stats] = await db
+        .select()
+        .from(userStats)
+        .where(eq(userStats.deviceId, deviceId));
+
+      if (!stats) {
+        const [newStats] = await db
+          .insert(userStats)
+          .values({ deviceId, doneCount: 0 })
+          .returning();
+        return res.json({ doneCount: newStats.doneCount });
+      }
+
+      res.json({ doneCount: stats.doneCount });
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
+
+  app.post("/api/stats/:deviceId/increment-done", async (req, res) => {
+    try {
+      const { deviceId } = req.params;
+      
+      if (!deviceId) {
+        return res.status(400).json({ error: "Device ID is required" });
+      }
+
+      const [updated] = await db
+        .insert(userStats)
+        .values({ deviceId, doneCount: 1 })
+        .onConflictDoUpdate({
+          target: userStats.deviceId,
+          set: { doneCount: sql`${userStats.doneCount} + 1` },
+        })
+        .returning();
+
+      res.json({ doneCount: updated.doneCount });
+    } catch (error) {
+      console.error("Error incrementing done count:", error);
+      res.status(500).json({ error: "Failed to increment done count" });
     }
   });
 
