@@ -74,33 +74,43 @@ export default function InputScreen() {
       if (!response.ok) throw new Error("Failed to parse task");
 
       const parsed = await response.json();
+      const tasksData = parsed.tasks || [parsed];
       
-      const newTask: Task = {
-        id: generateId(),
-        title: parsed.title,
-        notes: parsed.notes || null,
-        dueAt: parsed.due_at,
-        dueSource: parsed.due_source,
-        status: "active",
-        completedAt: null,
-        snoozedUntil: null,
-        lastRemindedAt: null,
-        nextReminderAt: null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
+      const newTasks: Task[] = [];
+      for (const taskData of tasksData) {
+        const newTask: Task = {
+          id: generateId(),
+          title: taskData.title,
+          notes: taskData.notes || null,
+          dueAt: taskData.due_at,
+          dueSource: taskData.due_source,
+          status: "active",
+          completedAt: null,
+          snoozedUntil: null,
+          lastRemindedAt: null,
+          nextReminderAt: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        await storage.addTask(newTask);
+        newTasks.push(newTask);
+      }
 
-      await storage.addTask(newTask);
+      let responseText: string;
+      if (newTasks.length === 1) {
+        const task = newTasks[0];
+        responseText = `Got it! I've added "${task.title}" to your list.`;
+        if (task.dueSource === "default") {
+          responseText += " I set a deadline of 7 days since you didn't specify one.";
+        }
+      } else {
+        const taskTitles = newTasks.map((t) => `"${t.title}"`).join(" and ");
+        responseText = `Got it! I've added ${newTasks.length} tasks: ${taskTitles}.`;
+      }
 
       const assistantMessage: ChatMessage = {
         id: generateId(),
-        content: `Got it! I've added "${newTask.title}" to your list. ${
-          newTask.dueSource === "default"
-            ? "I set a deadline of 7 days from now since you didn't specify one."
-            : newTask.dueSource === "inferred"
-            ? "I picked a deadline based on what you mentioned."
-            : ""
-        }`,
+        content: responseText,
         role: "assistant",
         timestamp: new Date().toISOString(),
       };

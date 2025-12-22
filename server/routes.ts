@@ -17,25 +17,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const now = new Date();
-      const systemPrompt = `You are a task extraction assistant. Extract a clear task from the user's messy input.
+      const systemPrompt = `You are a task extraction assistant. Extract ALL separate tasks from the user's input.
 
 Current date/time: ${now.toISOString()}
 Timezone: Europe/Brussels
 
 Rules:
-1. Extract a clear, actionable task title (keep it concise, max 60 chars)
-2. Determine the deadline based on any time references in the input
-3. If a clear deadline is given (specific date, "before Friday", "next week"), use it with due_source: "explicit"
-4. If a fuzzy timeframe is given ("this month", "sometime soon"), pick a reasonable date and use due_source: "inferred"
-5. If no time info at all, set deadline to 7 days from now with due_source: "default"
-6. Extract any context or notes (who it's for, additional details)
+1. IMPORTANT: If the user mentions multiple separate activities, create MULTIPLE tasks. Look for:
+   - Conjunctions like "and", "en", "also", "plus", "ook"
+   - Multiple locations, stores, or places mentioned
+   - Multiple days or times mentioned for different activities
+   - Separate sentences or clauses describing different actions
+2. Extract a clear, actionable task title for each task (keep it concise, max 60 chars)
+3. Determine the deadline based on any time references
+4. If a clear deadline is given (specific date, "before Friday", "tomorrow", "overmorgen"), use it with due_source: "explicit"
+5. If a fuzzy timeframe is given ("this month", "sometime soon"), pick a reasonable date and use due_source: "inferred"
+6. If no time info at all, set deadline to 7 days from now with due_source: "default"
+7. Extract any context or notes (who it's for, additional details)
+
+Examples of multiple tasks:
+- "Go to Brico day after tomorrow and Hubo the day after" = 2 tasks
+- "Call mom and finish the report by Friday" = 2 tasks
+- "I need to buy groceries, pick up the kids, and send that email" = 3 tasks
 
 Respond with valid JSON only:
 {
-  "title": "string - the task title",
-  "due_at": "string - ISO 8601 date format",
-  "due_source": "explicit" | "inferred" | "default",
-  "notes": "string or null - any additional context"
+  "tasks": [
+    {
+      "title": "string - the task title",
+      "due_at": "string - ISO 8601 date format",
+      "due_source": "explicit" | "inferred" | "default",
+      "notes": "string or null - any additional context"
+    }
+  ]
 }`;
 
       const response = await openai.chat.completions.create({
@@ -45,7 +59,7 @@ Respond with valid JSON only:
           { role: "user", content: input },
         ],
         response_format: { type: "json_object" },
-        max_completion_tokens: 256,
+        max_completion_tokens: 512,
       });
 
       const content = response.choices[0]?.message?.content;
