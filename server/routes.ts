@@ -1,9 +1,34 @@
 import type { Express } from "express";
 import { createServer, type Server } from "node:http";
-import OpenAI from "openai";
+import OpenAI, { toFile } from "openai";
+import multer from "multer";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as os from "node:os";
 import { db } from "./db";
 import { userStats } from "@shared/schema";
 import { eq, sql } from "drizzle-orm";
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: os.tmpdir(),
+    filename: (req, file, cb) => {
+      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).substring(2)}`;
+      cb(null, `voice-${uniqueSuffix}${path.extname(file.originalname) || '.m4a'}`);
+    },
+  }),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB max
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['audio/m4a', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/webm', 'audio/ogg', 'audio/x-m4a', 'audio/aac'];
+    if (allowedTypes.includes(file.mimetype) || file.originalname.match(/\.(m4a|mp3|wav|webm|ogg|aac|mp4)$/i)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid audio file type'));
+    }
+  },
+});
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -141,6 +166,44 @@ Respond with valid JSON only:
     } catch (error) {
       console.error("Error incrementing done count:", error);
       res.status(500).json({ error: "Failed to increment done count" });
+    }
+  });
+
+  app.post("/api/voice/transcribe", upload.single("audio"), async (req, res) => {
+    let filePath: string | undefined;
+    
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No audio file provided" });
+      }
+      
+      filePath = req.file.path;
+      const languageHint = req.body.language || undefined;
+      
+      const fileStream = fs.createReadStream(filePath);
+      const file = await toFile(fileStream, req.file.originalname || "audio.m4a");
+      
+      const transcription = await openai.audio.transcriptions.create({
+        model: "whisper-1",
+        file,
+        language: languageHint && languageHint !== "auto" ? languageHint : undefined,
+        response_format: "verbose_json",
+      });
+      
+      fs.unlink(filePath, () => {});
+      
+      res.json({
+        text: transcription.text,
+        detected_language: transcription.language || languageHint || "en",
+      });
+    } catch (error) {
+      console.error("Error transcribing audio:", error);
+      
+      if (filePath) {
+        fs.unlink(filePath, () => {});
+      }
+      
+      res.status(500).json({ error: "Failed to transcribe audio" });
     }
   });
 

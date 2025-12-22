@@ -19,6 +19,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { ResultCard } from "@/components/ResultCard";
+import { VoiceModeModal } from "@/components/VoiceModeModal";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import { getApiUrl } from "@/lib/query-client";
 import * as storage from "@/lib/storage";
@@ -50,6 +51,7 @@ export default function InputScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState<LanguageCode>("auto");
   const [lastCreatedTaskIds, setLastCreatedTaskIds] = useState<string[]>([]);
+  const [voiceModeVisible, setVoiceModeVisible] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -244,6 +246,129 @@ export default function InputScreen() {
     navigation.navigate("TaskDetail", { taskId });
   }
 
+  async function handleVoiceTranscript(text: string) {
+    setInputText(text);
+    setVoiceModeVisible(false);
+    setTimeout(() => {
+      handleSendFromVoice(text);
+    }, 100);
+  }
+
+  async function handleSendFromVoice(voiceText: string) {
+    if (!voiceText.trim() || isLoading) return;
+
+    const userContent = voiceText.trim();
+    const userMessage: MessageItem = {
+      id: generateId(),
+      type: "user",
+      content: userContent,
+      timestamp: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+    await storage.addMessage({
+      id: userMessage.id,
+      content: userContent,
+      role: "user",
+      timestamp: userMessage.timestamp,
+    });
+    
+    setInputText("");
+    setIsLoading(true);
+
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    try {
+      const effectiveLanguage = await getEffectiveLanguage(userContent);
+      const apiUrl = getApiUrl();
+      const response = await fetch(new URL("/api/parse-task", apiUrl).toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: userContent, language: effectiveLanguage }),
+      });
+
+      if (!response.ok) throw new Error("Failed to parse task");
+
+      const parsed = await response.json();
+      const tasksData = parsed.tasks || [parsed];
+      
+      if (!Array.isArray(tasksData) || tasksData.length === 0) {
+        throw new Error("Invalid response format");
+      }
+      
+      const newTasks: Task[] = [];
+      const taskIds: string[] = [];
+      
+      for (const taskData of tasksData) {
+        if (!taskData.title || typeof taskData.title !== "string") {
+          throw new Error("Missing task title");
+        }
+        if (!taskData.due_at || typeof taskData.due_at !== "string") {
+          throw new Error("Missing due date");
+        }
+        
+        const newTask: Task = {
+          id: generateId(),
+          title: taskData.title.substring(0, 100),
+          notes: taskData.notes || null,
+          dueAt: taskData.due_at,
+          dueSource: taskData.due_source || "default",
+          status: "active",
+          completedAt: null,
+          snoozedUntil: null,
+          lastRemindedAt: null,
+          nextReminderAt: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        newTasks.push(newTask);
+        taskIds.push(newTask.id);
+      }
+
+      await storage.addTasks(newTasks);
+      setLastCreatedTaskIds(taskIds);
+
+      const resultMessage: MessageItem = {
+        id: generateId(),
+        type: "result",
+        tasks: newTasks,
+        timestamp: new Date().toISOString(),
+      };
+
+      setMessages((prev) => [...prev, resultMessage]);
+      await storage.addMessage({
+        id: resultMessage.id,
+        content: "",
+        role: "result",
+        timestamp: resultMessage.timestamp,
+        taskIds,
+      });
+
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch (error) {
+      console.error("Error parsing task:", error);
+      const errorMessage: MessageItem = {
+        id: generateId(),
+        type: "error",
+        content: "Could not understand. Try again?",
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+      await storage.addMessage({
+        id: errorMessage.id,
+        content: errorMessage.content!,
+        role: "assistant",
+        timestamp: errorMessage.timestamp,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   function renderMessage({ item, index }: { item: MessageItem; index: number }) {
     if (item.type === "user") {
       return (
@@ -378,14 +503,24 @@ export default function InputScreen() {
             </Pressable>
           </View>
 
-          <Pressable style={styles.micButton} disabled>
-            <Feather name="mic" size={18} color={theme.textSubtle} />
-            <ThemedText style={[styles.micLabel, { color: theme.textSubtle }]}>
-              Coming soon
+          <Pressable 
+            style={styles.micButton} 
+            onPress={() => setVoiceModeVisible(true)}
+          >
+            <Feather name="mic" size={18} color={Colors.primary} />
+            <ThemedText style={[styles.micLabel, { color: Colors.primary }]}>
+              Voice Mode
             </ThemedText>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
+
+      <VoiceModeModal
+        visible={voiceModeVisible}
+        onClose={() => setVoiceModeVisible(false)}
+        onTranscript={handleVoiceTranscript}
+        language={language}
+      />
     </ThemedView>
   );
 }
@@ -451,7 +586,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: Spacing.sm,
-    opacity: 0.6,
   },
   micLabel: {
     ...Typography.small,

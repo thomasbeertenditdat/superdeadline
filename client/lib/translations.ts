@@ -54,7 +54,16 @@ type TranslationKey =
   | "tonight"
   | "twoHours"
   | "active"
-  | "impact";
+  | "impact"
+  | "voiceMode"
+  | "tapToSpeak"
+  | "listening"
+  | "transcribing"
+  | "tapToStop"
+  | "lastTranscript"
+  | "microphonePermissionRequired"
+  | "openSettings"
+  | "tryAgain";
 
 type Translations = Record<LanguageCode, Record<TranslationKey, string>>;
 
@@ -114,6 +123,15 @@ export const translations: Translations = {
     twoHours: "2 hours",
     active: "Active",
     impact: "Impact",
+    voiceMode: "Voice Mode",
+    tapToSpeak: "Tap to speak",
+    listening: "Listening...",
+    transcribing: "Transcribing...",
+    tapToStop: "Tap to stop",
+    lastTranscript: "Last transcript",
+    microphonePermissionRequired: "Microphone permission required",
+    openSettings: "Open Settings",
+    tryAgain: "Try Again",
   },
   en: {
     settings: "Settings",
@@ -170,6 +188,15 @@ export const translations: Translations = {
     twoHours: "2 hours",
     active: "Active",
     impact: "Impact",
+    voiceMode: "Voice Mode",
+    tapToSpeak: "Tap to speak",
+    listening: "Listening...",
+    transcribing: "Transcribing...",
+    tapToStop: "Tap to stop",
+    lastTranscript: "Last transcript",
+    microphonePermissionRequired: "Microphone permission required",
+    openSettings: "Open Settings",
+    tryAgain: "Try Again",
   },
   nl: {
     settings: "Instellingen",
@@ -226,6 +253,15 @@ export const translations: Translations = {
     twoHours: "2 uur",
     active: "Actief",
     impact: "Impact",
+    voiceMode: "Spraakstand",
+    tapToSpeak: "Tik om te spreken",
+    listening: "Luisteren...",
+    transcribing: "Transcriberen...",
+    tapToStop: "Tik om te stoppen",
+    lastTranscript: "Laatste transcriptie",
+    microphonePermissionRequired: "Microfoontoestemming vereist",
+    openSettings: "Open Instellingen",
+    tryAgain: "Probeer opnieuw",
   },
   fr: {
     settings: "Paramètres",
@@ -282,6 +318,15 @@ export const translations: Translations = {
     twoHours: "2 heures",
     active: "Actif",
     impact: "Impact",
+    voiceMode: "Mode vocal",
+    tapToSpeak: "Appuyez pour parler",
+    listening: "Ecoute...",
+    transcribing: "Transcription...",
+    tapToStop: "Appuyez pour arreter",
+    lastTranscript: "Derniere transcription",
+    microphonePermissionRequired: "Autorisation micro requise",
+    openSettings: "Ouvrir Parametres",
+    tryAgain: "Reessayer",
   },
   de: {
     settings: "Einstellungen",
@@ -338,6 +383,15 @@ export const translations: Translations = {
     twoHours: "2 Stunden",
     active: "Aktiv",
     impact: "Wirkung",
+    voiceMode: "Sprachmodus",
+    tapToSpeak: "Tippen zum Sprechen",
+    listening: "Zuhoren...",
+    transcribing: "Transkribieren...",
+    tapToStop: "Tippen zum Stoppen",
+    lastTranscript: "Letzte Transkription",
+    microphonePermissionRequired: "Mikrofonberechtigung erforderlich",
+    openSettings: "Einstellungen offnen",
+    tryAgain: "Erneut versuchen",
   },
   es: {
     settings: "Ajustes",
@@ -394,6 +448,15 @@ export const translations: Translations = {
     twoHours: "2 horas",
     active: "Activo",
     impact: "Impacto",
+    voiceMode: "Modo de voz",
+    tapToSpeak: "Toca para hablar",
+    listening: "Escuchando...",
+    transcribing: "Transcribiendo...",
+    tapToStop: "Toca para detener",
+    lastTranscript: "Ultima transcripcion",
+    microphonePermissionRequired: "Permiso de microfono requerido",
+    openSettings: "Abrir Ajustes",
+    tryAgain: "Intentar de nuevo",
   },
   it: {
     settings: "Impostazioni",
@@ -450,6 +513,15 @@ export const translations: Translations = {
     twoHours: "2 ore",
     active: "Attivo",
     impact: "Impatto",
+    voiceMode: "Modalita vocale",
+    tapToSpeak: "Tocca per parlare",
+    listening: "Ascolto...",
+    transcribing: "Trascrizione...",
+    tapToStop: "Tocca per fermare",
+    lastTranscript: "Ultima trascrizione",
+    microphonePermissionRequired: "Autorizzazione microfono richiesta",
+    openSettings: "Apri Impostazioni",
+    tryAgain: "Riprova",
   },
   pt: {
     settings: "Configurações",
@@ -506,6 +578,15 @@ export const translations: Translations = {
     twoHours: "2 horas",
     active: "Ativo",
     impact: "Impacto",
+    voiceMode: "Modo de voz",
+    tapToSpeak: "Toque para falar",
+    listening: "Ouvindo...",
+    transcribing: "Transcrevendo...",
+    tapToStop: "Toque para parar",
+    lastTranscript: "Ultima transcricao",
+    microphonePermissionRequired: "Permissao de microfone necessaria",
+    openSettings: "Abrir Configuracoes",
+    tryAgain: "Tentar novamente",
   },
   pl: {
     settings: "Ustawienia",
@@ -562,6 +643,15 @@ export const translations: Translations = {
     twoHours: "2 godziny",
     active: "Aktywne",
     impact: "Wpływ",
+    voiceMode: "Tryb glosowy",
+    tapToSpeak: "Dotknij, aby mowic",
+    listening: "Slucham...",
+    transcribing: "Transkrypcja...",
+    tapToStop: "Dotknij, aby zatrzymac",
+    lastTranscript: "Ostatnia transkrypcja",
+    microphonePermissionRequired: "Wymagane uprawnienia do mikrofonu",
+    openSettings: "Otworz Ustawienia",
+    tryAgain: "Sprobuj ponownie",
   },
   tr: {
     settings: "Ayarlar",
@@ -618,6 +708,15 @@ export const translations: Translations = {
     twoHours: "2 saat",
     active: "Aktif",
     impact: "Etki",
+    voiceMode: "Sesli Mod",
+    tapToSpeak: "Konusmak icin dokun",
+    listening: "Dinleniyor...",
+    transcribing: "Yaziya dokulturuluyor...",
+    tapToStop: "Durdurmak icin dokun",
+    lastTranscript: "Son transkript",
+    microphonePermissionRequired: "Mikrofon izni gerekli",
+    openSettings: "Ayarlari Ac",
+    tryAgain: "Tekrar Dene",
   },
   ar: {
     settings: "الإعدادات",
@@ -674,6 +773,15 @@ export const translations: Translations = {
     twoHours: "ساعتان",
     active: "نشط",
     impact: "التأثير",
+    voiceMode: "الوضع الصوتي",
+    tapToSpeak: "انقر للتحدث",
+    listening: "جاري الاستماع...",
+    transcribing: "جاري النسخ...",
+    tapToStop: "انقر للإيقاف",
+    lastTranscript: "آخر نص",
+    microphonePermissionRequired: "إذن الميكروفون مطلوب",
+    openSettings: "فتح الإعدادات",
+    tryAgain: "حاول مرة أخرى",
   },
 };
 
