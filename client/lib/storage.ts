@@ -1,10 +1,44 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
 import type { Task, ChatMessage, UserSettings } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 
 const TASKS_KEY = "@superdeadline_tasks";
 const MESSAGES_KEY = "@superdeadline_messages";
 const SETTINGS_KEY = "@superdeadline_settings";
+const DEVICE_ID_KEY = "superdeadline_device_id";
+
+function generateDeviceId(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
+export async function getDeviceId(): Promise<string> {
+  try {
+    if (Platform.OS === "web") {
+      let deviceId = await AsyncStorage.getItem(DEVICE_ID_KEY);
+      if (!deviceId) {
+        deviceId = generateDeviceId();
+        await AsyncStorage.setItem(DEVICE_ID_KEY, deviceId);
+      }
+      return deviceId;
+    }
+
+    let deviceId = await SecureStore.getItemAsync(DEVICE_ID_KEY);
+    if (!deviceId) {
+      deviceId = generateDeviceId();
+      await SecureStore.setItemAsync(DEVICE_ID_KEY, deviceId);
+    }
+    return deviceId;
+  } catch (error) {
+    console.error("Error getting device ID:", error);
+    return generateDeviceId();
+  }
+}
 
 export async function getTasks(): Promise<Task[]> {
   try {

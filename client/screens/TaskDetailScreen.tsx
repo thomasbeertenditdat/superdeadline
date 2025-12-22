@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   StyleSheet,
@@ -18,7 +18,9 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import * as storage from "@/lib/storage";
-import { Task, getUrgencyLevel, formatDueDateLong, DueSource } from "@/lib/types";
+import { Task, getUrgencyLevel, formatDueDateLong, DueSource, LanguageCode } from "@/lib/types";
+import { getTranslation } from "@/lib/translations";
+import { getApiUrl } from "@/lib/query-client";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type RouteType = RouteProp<RootStackParamList, "TaskDetail">;
@@ -90,10 +92,21 @@ export default function TaskDetailScreen() {
   const [task, setTask] = useState<Task | null>(null);
   const [showSnoozeModal, setShowSnoozeModal] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [language, setLanguage] = useState<LanguageCode>("auto");
+
+  const t = useCallback((key: Parameters<typeof getTranslation>[1]) => {
+    return getTranslation(language, key);
+  }, [language]);
 
   useEffect(() => {
     loadTask();
+    loadLanguage();
   }, [route.params.taskId]);
+
+  async function loadLanguage() {
+    const settings = await storage.getSettings();
+    setLanguage(settings.language);
+  }
 
   async function loadTask() {
     const tasks = await storage.getTasks();
@@ -109,6 +122,17 @@ export default function TaskDetailScreen() {
     }
   }
 
+  async function incrementDoneCount() {
+    try {
+      const deviceId = await storage.getDeviceId();
+      await fetch(new URL(`/api/stats/${deviceId}/increment-done`, getApiUrl()).toString(), {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error("Error incrementing done count:", error);
+    }
+  }
+
   async function handleMarkDone() {
     if (!task) return;
 
@@ -116,11 +140,17 @@ export default function TaskDetailScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
 
+    const wasAlreadyDone = task.status === "done";
+
     await storage.updateTask(task.id, {
       status: "done",
       completedAt: new Date().toISOString(),
       nextReminderAt: null,
     });
+    
+    if (!wasAlreadyDone) {
+      await incrementDoneCount();
+    }
     
     navigation.goBack();
   }

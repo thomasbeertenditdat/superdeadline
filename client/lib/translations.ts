@@ -19,6 +19,7 @@ type TranslationKey =
   | "dueSoon"
   | "later"
   | "done"
+  | "completed"
   | "noTasks"
   | "typeYourTask"
   | "send"
@@ -37,6 +38,7 @@ type TranslationKey =
   | "deleteConfirmTitle"
   | "deleteConfirmMessage"
   | "typeDeleteToConfirm"
+  | "pleaseTypeDelete"
   | "allTasksDeleted"
   | "error"
   | "pickADate"
@@ -49,6 +51,9 @@ type TranslationKey =
   | "laterToday"
   | "tomorrowMorning"
   | "thisWeekend"
+  | "tonight"
+  | "twoHours"
+  | "active"
   | "impact";
 
 type Translations = Record<LanguageCode, Record<TranslationKey, string>>;
@@ -73,6 +78,7 @@ export const translations: Translations = {
     dueSoon: "Due Soon",
     later: "Later",
     done: "Done",
+    completed: "Completed",
     noTasks: "No tasks yet",
     typeYourTask: "Type your task...",
     send: "Send",
@@ -91,6 +97,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Delete All Tasks",
     deleteConfirmMessage: "This will permanently delete all your tasks. Type DELETE to confirm.",
     typeDeleteToConfirm: "Type DELETE to confirm",
+    pleaseTypeDelete: "Please type DELETE to confirm",
     allTasksDeleted: "All tasks have been deleted.",
     error: "Error",
     pickADate: "Pick a date",
@@ -103,6 +110,9 @@ export const translations: Translations = {
     laterToday: "Later today",
     tomorrowMorning: "Tomorrow morning",
     thisWeekend: "This weekend",
+    tonight: "Tonight",
+    twoHours: "2 hours",
+    active: "Active",
     impact: "Impact",
   },
   en: {
@@ -124,6 +134,7 @@ export const translations: Translations = {
     dueSoon: "Due Soon",
     later: "Later",
     done: "Done",
+    completed: "Completed",
     noTasks: "No tasks yet",
     typeYourTask: "Type your task...",
     send: "Send",
@@ -142,6 +153,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Delete All Tasks",
     deleteConfirmMessage: "This will permanently delete all your tasks. Type DELETE to confirm.",
     typeDeleteToConfirm: "Type DELETE to confirm",
+    pleaseTypeDelete: "Please type DELETE to confirm",
     allTasksDeleted: "All tasks have been deleted.",
     error: "Error",
     pickADate: "Pick a date",
@@ -154,6 +166,9 @@ export const translations: Translations = {
     laterToday: "Later today",
     tomorrowMorning: "Tomorrow morning",
     thisWeekend: "This weekend",
+    tonight: "Tonight",
+    twoHours: "2 hours",
+    active: "Active",
     impact: "Impact",
   },
   nl: {
@@ -175,6 +190,7 @@ export const translations: Translations = {
     dueSoon: "Binnenkort",
     later: "Later",
     done: "Klaar",
+    completed: "Voltooid",
     noTasks: "Nog geen taken",
     typeYourTask: "Typ je taak...",
     send: "Verstuur",
@@ -193,6 +209,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Alle taken verwijderen",
     deleteConfirmMessage: "Dit verwijdert al je taken permanent. Typ DELETE om te bevestigen.",
     typeDeleteToConfirm: "Typ DELETE om te bevestigen",
+    pleaseTypeDelete: "Typ DELETE om te bevestigen",
     allTasksDeleted: "Alle taken zijn verwijderd.",
     error: "Fout",
     pickADate: "Kies een datum",
@@ -205,6 +222,9 @@ export const translations: Translations = {
     laterToday: "Later vandaag",
     tomorrowMorning: "Morgenochtend",
     thisWeekend: "Dit weekend",
+    tonight: "Vanavond",
+    twoHours: "2 uur",
+    active: "Actief",
     impact: "Impact",
   },
   fr: {
@@ -226,6 +246,7 @@ export const translations: Translations = {
     dueSoon: "Bientôt",
     later: "Plus tard",
     done: "Fait",
+    completed: "Terminé",
     noTasks: "Pas encore de tâches",
     typeYourTask: "Tapez votre tâche...",
     send: "Envoyer",
@@ -244,6 +265,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Supprimer toutes les tâches",
     deleteConfirmMessage: "Cela supprimera définitivement toutes vos tâches. Tapez DELETE pour confirmer.",
     typeDeleteToConfirm: "Tapez DELETE pour confirmer",
+    pleaseTypeDelete: "Veuillez taper DELETE pour confirmer",
     allTasksDeleted: "Toutes les tâches ont été supprimées.",
     error: "Erreur",
     pickADate: "Choisir une date",
@@ -256,6 +278,9 @@ export const translations: Translations = {
     laterToday: "Plus tard aujourd'hui",
     tomorrowMorning: "Demain matin",
     thisWeekend: "Ce week-end",
+    tonight: "Ce soir",
+    twoHours: "2 heures",
+    active: "Actif",
     impact: "Impact",
   },
   de: {
@@ -277,6 +302,7 @@ export const translations: Translations = {
     dueSoon: "Bald fällig",
     later: "Später",
     done: "Erledigt",
+    completed: "Abgeschlossen",
     noTasks: "Noch keine Aufgaben",
     typeYourTask: "Aufgabe eingeben...",
     send: "Senden",
@@ -295,6 +321,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Alle Aufgaben löschen",
     deleteConfirmMessage: "Dies löscht alle Ihre Aufgaben dauerhaft. Geben Sie DELETE ein, um zu bestätigen.",
     typeDeleteToConfirm: "DELETE eingeben zum Bestätigen",
+    pleaseTypeDelete: "Bitte DELETE eingeben zum Bestätigen",
     allTasksDeleted: "Alle Aufgaben wurden gelöscht.",
     error: "Fehler",
     pickADate: "Datum wählen",
@@ -307,6 +334,9 @@ export const translations: Translations = {
     laterToday: "Später heute",
     tomorrowMorning: "Morgen früh",
     thisWeekend: "Dieses Wochenende",
+    tonight: "Heute Abend",
+    twoHours: "2 Stunden",
+    active: "Aktiv",
     impact: "Wirkung",
   },
   es: {
@@ -328,6 +358,7 @@ export const translations: Translations = {
     dueSoon: "Pronto",
     later: "Más tarde",
     done: "Hecho",
+    completed: "Completado",
     noTasks: "Sin tareas aún",
     typeYourTask: "Escribe tu tarea...",
     send: "Enviar",
@@ -346,6 +377,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Eliminar todas las tareas",
     deleteConfirmMessage: "Esto eliminará permanentemente todas tus tareas. Escribe DELETE para confirmar.",
     typeDeleteToConfirm: "Escribe DELETE para confirmar",
+    pleaseTypeDelete: "Por favor escribe DELETE para confirmar",
     allTasksDeleted: "Todas las tareas han sido eliminadas.",
     error: "Error",
     pickADate: "Elegir una fecha",
@@ -358,6 +390,9 @@ export const translations: Translations = {
     laterToday: "Más tarde hoy",
     tomorrowMorning: "Mañana por la mañana",
     thisWeekend: "Este fin de semana",
+    tonight: "Esta noche",
+    twoHours: "2 horas",
+    active: "Activo",
     impact: "Impacto",
   },
   it: {
@@ -379,6 +414,7 @@ export const translations: Translations = {
     dueSoon: "A breve",
     later: "Più tardi",
     done: "Fatto",
+    completed: "Completato",
     noTasks: "Nessuna attività",
     typeYourTask: "Scrivi la tua attività...",
     send: "Invia",
@@ -397,6 +433,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Elimina tutte le attività",
     deleteConfirmMessage: "Questo eliminerà permanentemente tutte le tue attività. Digita DELETE per confermare.",
     typeDeleteToConfirm: "Digita DELETE per confermare",
+    pleaseTypeDelete: "Per favore digita DELETE per confermare",
     allTasksDeleted: "Tutte le attività sono state eliminate.",
     error: "Errore",
     pickADate: "Scegli una data",
@@ -409,6 +446,9 @@ export const translations: Translations = {
     laterToday: "Più tardi oggi",
     tomorrowMorning: "Domani mattina",
     thisWeekend: "Questo weekend",
+    tonight: "Stasera",
+    twoHours: "2 ore",
+    active: "Attivo",
     impact: "Impatto",
   },
   pt: {
@@ -430,6 +470,7 @@ export const translations: Translations = {
     dueSoon: "Em breve",
     later: "Mais tarde",
     done: "Feito",
+    completed: "Concluído",
     noTasks: "Nenhuma tarefa ainda",
     typeYourTask: "Digite sua tarefa...",
     send: "Enviar",
@@ -448,6 +489,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Excluir todas as tarefas",
     deleteConfirmMessage: "Isso excluirá permanentemente todas as suas tarefas. Digite DELETE para confirmar.",
     typeDeleteToConfirm: "Digite DELETE para confirmar",
+    pleaseTypeDelete: "Por favor digite DELETE para confirmar",
     allTasksDeleted: "Todas as tarefas foram excluídas.",
     error: "Erro",
     pickADate: "Escolher uma data",
@@ -460,6 +502,9 @@ export const translations: Translations = {
     laterToday: "Mais tarde hoje",
     tomorrowMorning: "Amanhã de manhã",
     thisWeekend: "Este fim de semana",
+    tonight: "Esta noite",
+    twoHours: "2 horas",
+    active: "Ativo",
     impact: "Impacto",
   },
   pl: {
@@ -481,6 +526,7 @@ export const translations: Translations = {
     dueSoon: "Wkrótce",
     later: "Później",
     done: "Zrobione",
+    completed: "Ukończone",
     noTasks: "Brak zadań",
     typeYourTask: "Wpisz swoje zadanie...",
     send: "Wyślij",
@@ -499,6 +545,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Usuń wszystkie zadania",
     deleteConfirmMessage: "To trwale usunie wszystkie Twoje zadania. Wpisz DELETE, aby potwierdzić.",
     typeDeleteToConfirm: "Wpisz DELETE, aby potwierdzić",
+    pleaseTypeDelete: "Proszę wpisz DELETE, aby potwierdzić",
     allTasksDeleted: "Wszystkie zadania zostały usunięte.",
     error: "Błąd",
     pickADate: "Wybierz datę",
@@ -511,6 +558,9 @@ export const translations: Translations = {
     laterToday: "Później dzisiaj",
     tomorrowMorning: "Jutro rano",
     thisWeekend: "W ten weekend",
+    tonight: "Dzisiaj wieczorem",
+    twoHours: "2 godziny",
+    active: "Aktywne",
     impact: "Wpływ",
   },
   tr: {
@@ -532,6 +582,7 @@ export const translations: Translations = {
     dueSoon: "Yakında",
     later: "Daha sonra",
     done: "Tamamlandı",
+    completed: "Tamamlanmış",
     noTasks: "Henüz görev yok",
     typeYourTask: "Görevini yaz...",
     send: "Gönder",
@@ -550,6 +601,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "Tüm görevleri sil",
     deleteConfirmMessage: "Bu, tüm görevlerinizi kalıcı olarak silecek. Onaylamak için DELETE yazın.",
     typeDeleteToConfirm: "Onaylamak için DELETE yazın",
+    pleaseTypeDelete: "Lütfen onaylamak için DELETE yazın",
     allTasksDeleted: "Tüm görevler silindi.",
     error: "Hata",
     pickADate: "Bir tarih seç",
@@ -562,6 +614,9 @@ export const translations: Translations = {
     laterToday: "Bugün daha sonra",
     tomorrowMorning: "Yarın sabah",
     thisWeekend: "Bu hafta sonu",
+    tonight: "Bu gece",
+    twoHours: "2 saat",
+    active: "Aktif",
     impact: "Etki",
   },
   ar: {
@@ -583,6 +638,7 @@ export const translations: Translations = {
     dueSoon: "قريباً",
     later: "لاحقاً",
     done: "تم",
+    completed: "مكتمل",
     noTasks: "لا توجد مهام بعد",
     typeYourTask: "اكتب مهمتك...",
     send: "إرسال",
@@ -601,6 +657,7 @@ export const translations: Translations = {
     deleteConfirmTitle: "حذف جميع المهام",
     deleteConfirmMessage: "سيؤدي هذا إلى حذف جميع مهامك نهائياً. اكتب DELETE للتأكيد.",
     typeDeleteToConfirm: "اكتب DELETE للتأكيد",
+    pleaseTypeDelete: "الرجاء كتابة DELETE للتأكيد",
     allTasksDeleted: "تم حذف جميع المهام.",
     error: "خطأ",
     pickADate: "اختر تاريخاً",
@@ -613,6 +670,9 @@ export const translations: Translations = {
     laterToday: "لاحقاً اليوم",
     tomorrowMorning: "صباح الغد",
     thisWeekend: "نهاية هذا الأسبوع",
+    tonight: "الليلة",
+    twoHours: "ساعتان",
+    active: "نشط",
     impact: "التأثير",
   },
 };

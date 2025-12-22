@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -24,7 +24,11 @@ import {
   UrgencyLevel,
   getUrgencyLevel,
   groupTasksByUrgency,
+  LanguageCode,
+  DEFAULT_SETTINGS,
 } from "@/lib/types";
+import { getTranslation } from "@/lib/translations";
+import { getApiUrl } from "@/lib/query-client";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type FilterOption = "active" | "done";
@@ -105,12 +109,23 @@ export default function WorkScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [snoozeModalVisible, setSnoozeModalVisible] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [language, setLanguage] = useState<LanguageCode>("auto");
+
+  const t = useCallback((key: Parameters<typeof getTranslation>[1]) => {
+    return getTranslation(language, key);
+  }, [language]);
 
   useFocusEffect(
     useCallback(() => {
       loadTasks();
+      loadLanguage();
     }, [])
   );
+
+  async function loadLanguage() {
+    const settings = await storage.getSettings();
+    setLanguage(settings.language);
+  }
 
   async function loadTasks() {
     const stored = await storage.getTasks();
@@ -123,16 +138,34 @@ export default function WorkScreen() {
     setRefreshing(false);
   }
 
+  async function incrementDoneCount() {
+    try {
+      const deviceId = await storage.getDeviceId();
+      await fetch(new URL(`/api/stats/${deviceId}/increment-done`, getApiUrl()).toString(), {
+        method: "POST",
+      });
+    } catch (error) {
+      console.error("Error incrementing done count:", error);
+    }
+  }
+
   async function handleMarkDone(taskId: string) {
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
+    
+    const task = tasks.find(t => t.id === taskId);
+    const wasAlreadyDone = task?.status === "done";
     
     await storage.updateTask(taskId, {
       status: "done",
       completedAt: new Date().toISOString(),
       nextReminderAt: null,
     });
+    
+    if (!wasAlreadyDone) {
+      await incrementDoneCount();
+    }
     
     await loadTasks();
   }
@@ -158,12 +191,12 @@ export default function WorkScreen() {
   }
 
   function getSections(): Section[] {
-    const activeTasks = tasks.filter((t) => t.status === "active");
-    const doneTasks = tasks.filter((t) => t.status === "done");
+    const activeTasks = tasks.filter((task) => task.status === "active");
+    const doneTasks = tasks.filter((task) => task.status === "done");
     
     if (filter === "done") {
       return doneTasks.length > 0 
-        ? [{ title: "Completed", urgency: "done" as UrgencyLevel, data: doneTasks }]
+        ? [{ title: t("done"), urgency: "done" as UrgencyLevel, data: doneTasks }]
         : [];
     }
     
@@ -171,13 +204,13 @@ export default function WorkScreen() {
     const sections: Section[] = [];
     
     if (grouped.overdue.length > 0) {
-      sections.push({ title: "Overdue", urgency: "overdue", data: grouped.overdue });
+      sections.push({ title: t("overdue"), urgency: "overdue", data: grouped.overdue });
     }
     if (grouped.dueSoon.length > 0) {
-      sections.push({ title: "Due Soon", urgency: "dueSoon", data: grouped.dueSoon });
+      sections.push({ title: t("dueSoon"), urgency: "dueSoon", data: grouped.dueSoon });
     }
     if (grouped.later.length > 0) {
-      sections.push({ title: "Later", urgency: "later", data: grouped.later });
+      sections.push({ title: t("later"), urgency: "later", data: grouped.later });
     }
     
     return sections;

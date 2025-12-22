@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   StyleSheet,
@@ -10,6 +10,7 @@ import {
   TextInput,
 } from "react-native";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useFocusEffect } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
@@ -19,6 +20,8 @@ import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import * as storage from "@/lib/storage";
 import type { UserSettings, LanguageCode } from "@/lib/types";
 import { SUPPORTED_LANGUAGES, DEFAULT_SETTINGS } from "@/lib/types";
+import { getTranslation } from "@/lib/translations";
+import { getApiUrl } from "@/lib/query-client";
 
 const CHECK_IN_TIMES = [
   { label: "8:00 AM", value: "08:00" },
@@ -53,14 +56,40 @@ export default function SettingsScreen() {
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [doneCount, setDoneCount] = useState<number>(0);
+
+  const t = useCallback((key: Parameters<typeof getTranslation>[1]) => {
+    return getTranslation(settings.language, key);
+  }, [settings.language]);
 
   useEffect(() => {
     loadSettings();
+    loadDoneCount();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadSettings();
+      loadDoneCount();
+    }, [])
+  );
 
   async function loadSettings() {
     const stored = await storage.getSettings();
     setSettings(stored);
+  }
+
+  async function loadDoneCount() {
+    try {
+      const deviceId = await storage.getDeviceId();
+      const response = await fetch(new URL(`/api/stats/${deviceId}`, getApiUrl()).toString());
+      if (response.ok) {
+        const data = await response.json();
+        setDoneCount(data.doneCount);
+      }
+    } catch (error) {
+      console.error("Error loading done count:", error);
+    }
   }
 
   async function handleTimeSelect(time: string) {
@@ -91,7 +120,7 @@ export default function SettingsScreen() {
 
   async function handleDeleteConfirm() {
     if (deleteConfirmText !== "DELETE") {
-      Alert.alert("Error", "Please type DELETE to confirm");
+      Alert.alert(t("error"), "Please type DELETE to confirm");
       return;
     }
     
@@ -103,7 +132,7 @@ export default function SettingsScreen() {
     
     setShowDeleteModal(false);
     setDeleteConfirmText("");
-    Alert.alert("Done", "All tasks have been deleted.");
+    Alert.alert(t("done"), t("allTasksDeleted"));
   }
 
   function handleTestNotification() {
@@ -111,8 +140,8 @@ export default function SettingsScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     Alert.alert(
-      "Test Notification",
-      "Notifications will be available when push notifications are enabled. For now, this is a preview of how alerts work."
+      t("testNotificationTitle"),
+      t("testNotificationMessage")
     );
   }
 
@@ -130,7 +159,7 @@ export default function SettingsScreen() {
       >
         <View style={styles.sectionContainer}>
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
-            Language
+            {t("language")}
           </ThemedText>
           <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <Pressable
@@ -142,7 +171,7 @@ export default function SettingsScreen() {
                   <Feather name="globe" size={18} color={Colors.primary} />
                 </View>
                 <View>
-                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>App Language</ThemedText>
+                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>{t("appLanguage")}</ThemedText>
                   <ThemedText style={[styles.settingValue, { color: theme.textSecondary }]}>
                     {getLanguageLabel(settings.language)}
                   </ThemedText>
@@ -155,7 +184,26 @@ export default function SettingsScreen() {
 
         <View style={styles.sectionContainer}>
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
-            Reminders
+            {t("impact")}
+          </ThemedText>
+          <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
+            <View style={styles.settingRow}>
+              <View style={styles.settingInfo}>
+                <View style={[styles.iconBubble, { backgroundColor: `${Colors.successGreen}15` }]}>
+                  <Feather name="check-circle" size={18} color={Colors.successGreen} />
+                </View>
+                <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>{t("doneCount")}</ThemedText>
+              </View>
+              <ThemedText style={[styles.doneCountValue, { color: Colors.successGreen }]}>
+                {doneCount}
+              </ThemedText>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.sectionContainer}>
+          <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
+            {t("reminders")}
           </ThemedText>
           <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <Pressable
@@ -167,7 +215,7 @@ export default function SettingsScreen() {
                   <Feather name="clock" size={18} color={Colors.primary} />
                 </View>
                 <View>
-                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>Daily Check-in Time</ThemedText>
+                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>{t("dailyCheckInTime")}</ThemedText>
                   <ThemedText style={[styles.settingValue, { color: theme.textSecondary }]}>
                     {formatTime(settings.checkInTime)}
                   </ThemedText>
@@ -226,7 +274,7 @@ export default function SettingsScreen() {
                   <Feather name="bell" size={18} color={Colors.violet} />
                 </View>
                 <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>
-                  Send Test Notification
+                  {t("sendTestNotification")}
                 </ThemedText>
               </View>
               <Feather name="chevron-right" size={20} color={theme.textSubtle} />
@@ -236,7 +284,7 @@ export default function SettingsScreen() {
 
         <View style={styles.sectionContainer}>
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
-            About
+            {t("about")}
           </ThemedText>
           <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <View style={styles.settingRow}>
@@ -245,7 +293,7 @@ export default function SettingsScreen() {
                   <Feather name="info" size={18} color={Colors.laterGrey} />
                 </View>
                 <View>
-                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>Version</ThemedText>
+                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>{t("version")}</ThemedText>
                   <ThemedText style={[styles.settingValue, { color: theme.textSecondary }]}>
                     1.0.0
                   </ThemedText>
@@ -257,7 +305,7 @@ export default function SettingsScreen() {
 
         <View style={styles.sectionContainer}>
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
-            Data
+            {t("data")}
           </ThemedText>
           <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <Pressable
@@ -272,7 +320,7 @@ export default function SettingsScreen() {
                   <Feather name="trash-2" size={18} color={Colors.overdueRed} />
                 </View>
                 <ThemedText style={[styles.settingLabel, { color: Colors.overdueRed }]}>
-                  Delete all tasks
+                  {t("deleteAllTasks")}
                 </ThemedText>
               </View>
             </Pressable>
@@ -304,7 +352,7 @@ export default function SettingsScreen() {
             onPress={(e) => e.stopPropagation()}
           >
             <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>
-              Select Language
+              {t("appLanguage")}
             </ThemedText>
             <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false}>
               {SUPPORTED_LANGUAGES.map((lang) => (
@@ -327,7 +375,7 @@ export default function SettingsScreen() {
                       { color: settings.language === lang.code ? "#FFFFFF" : theme.text },
                     ]}
                   >
-                    {lang.code === "auto" ? "Auto (recommended)" : lang.nativeName}
+                    {lang.code === "auto" ? t("autoRecommended") : lang.nativeName}
                   </ThemedText>
                   {lang.code !== "auto" ? (
                     <ThemedText
@@ -346,7 +394,7 @@ export default function SettingsScreen() {
               style={[styles.cancelButton, { borderColor: theme.border }]}
               onPress={() => setShowLanguagePicker(false)}
             >
-              <ThemedText style={{ color: theme.textSecondary }}>Cancel</ThemedText>
+              <ThemedText style={{ color: theme.textSecondary }}>{t("cancel")}</ThemedText>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -370,13 +418,13 @@ export default function SettingsScreen() {
               <Feather name="alert-triangle" size={32} color={Colors.overdueRed} />
             </View>
             <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>
-              Delete all tasks?
+              {t("deleteConfirmTitle")}
             </ThemedText>
             <ThemedText style={[styles.deleteWarningText, { color: theme.textSecondary }]}>
-              This will permanently delete all your tasks and chat history. This action cannot be undone.
+              {t("deleteConfirmMessage")}
             </ThemedText>
             <ThemedText style={[styles.deleteInstructions, { color: theme.text }]}>
-              Type DELETE to confirm:
+              {t("typeDeleteToConfirm")}
             </ThemedText>
             <TextInput
               style={[
@@ -401,7 +449,7 @@ export default function SettingsScreen() {
                   setDeleteConfirmText("");
                 }}
               >
-                <ThemedText style={{ color: theme.text }}>Cancel</ThemedText>
+                <ThemedText style={{ color: theme.text }}>{t("cancel")}</ThemedText>
               </Pressable>
               <Pressable
                 style={[
@@ -415,7 +463,7 @@ export default function SettingsScreen() {
                 disabled={deleteConfirmText !== "DELETE"}
               >
                 <ThemedText style={{ color: deleteConfirmText === "DELETE" ? "#FFFFFF" : theme.textSecondary }}>
-                  Delete
+                  {t("delete")}
                 </ThemedText>
               </Pressable>
             </View>
@@ -474,6 +522,10 @@ const styles = StyleSheet.create({
   settingValue: {
     ...Typography.caption,
     marginTop: 2,
+  },
+  doneCountValue: {
+    ...Typography.h3,
+    fontWeight: "700",
   },
   pickerContainer: {
     flexDirection: "row",
