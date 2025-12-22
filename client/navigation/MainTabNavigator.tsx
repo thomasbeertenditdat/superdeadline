@@ -35,13 +35,14 @@ export default function MainTabNavigator() {
             ios: "transparent",
             android: theme.backgroundRoot,
           }),
-          borderTopWidth: 0,
+          borderTopWidth: isDark ? 1 : 0,
+          borderTopColor: theme.border,
           elevation: 0,
         },
         tabBarBackground: () =>
           Platform.OS === "ios" ? (
             <BlurView
-              intensity={100}
+              intensity={isDark ? 80 : 100}
               tint={isDark ? "dark" : "light"}
               style={StyleSheet.absoluteFill}
             />

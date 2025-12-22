@@ -1,0 +1,265 @@
+Branding
+
+Hier is een volledig brand document (design system) dat de look & feel distilleert uit je screenshots: Instantly.ai (clean, airy, trust/SaaS) + Framer Wireframer (aurora-gradient, dark surfaces, glow/gradient stroke). Dit is geschreven als exacte UI-tokens + componentregels, zodat een AI het heel consistent kan namaken.
+
+1) Brand essence
+Positionering (visueel):
+“Modern SaaS” = veel witruimte, duidelijke hiërarchie, rustige UI
+“AI-native” = aurora gradients, glow accents, dark command surfaces
+Kerngevoelens:
+Helder, betrouwbaar, premium-light
+Speels maar niet childish
+“Effortless power” (alles voelt simpel, maar high-tech)
+
+2) Kleurensysteem
+2.1 Neutrals (Instantly-achtig)
+Gebruik dit als default light theme.
+Ink / tekst: #09090C
+Body tekst: #2B2F38
+Muted tekst: #667085
+Subtle tekst: #98A2B3
+Page bg: #F4F5F8
+Surface 1 (cards): #FFFFFF
+Surface 2 (subtle panels): #EFF2F7
+Surface 3 (tinted panels): #E7ECF5
+Border default: #E5E6EA
+Border subtle: rgba(9,9,12,0.08)
+2.2 Brand primaries (blauw/paars)
+Dit zijn de kleuren die je in de screenshots echt terugziet.
+Blue
+Brand Blue 700: #0E67DD
+Brand Blue 600 (primary CTA): #1079FC
+Brand Blue 500: #0A96F8
+Indigo/Violet
+Indigo 600: #5A5CEE
+Violet 700 (deep): #5C13A0
+Violet 500 (bright): #A855F7
+Lavender 400: #9F5FF0
+Cyan/Magenta (Framer-achtige glow)
+Cyan 500: #00FFFF
+Cyan 600: #00B1FF
+Magenta 500: #DC6DDB
+2.3 Dark theme (Framer-achtig)
+Gebruik dit voor “AI sections”, CTA bands, modals, command bar, hero-achtergronden.
+Dark bg: #07060B
+Dark surface: #0B0B12
+Dark elevated: #121124
+Dark border: rgba(255,255,255,0.10)
+Dark text: rgba(255,255,255,0.92)
+Dark muted: rgba(255,255,255,0.70)
+
+3) Gradients (signature)
+3.1 Aurora background (grote, zachte gloed)
+Gebruik: hero-secties, dark CTA bands, behind-the-scenes AI vibe.
+Aurora (Dark)
+Base: #07060B
+Radials:
+Cyan/Blue glow links: rgba(16,121,252,0.85) / rgba(0,255,255,0.55)
+Violet/Magenta glow rechts: rgba(168,85,247,0.75) / rgba(220,109,219,0.55)
+Regel: altijd blurred, groot, zacht (geen harde gradients).
+3.2 Spectral stroke (gradient border)
+Gebruik: command bar, special inputs, highlight cards.
+Gradient stops (links → rechts):
+#00FFFF → #00B1FF → #1079FC → #A855F7 → #DC6DDB
+Stroke dikte: 2px (exact zoals de command pill aanvoelt)
+3.3 Pastel feature panels (Instantly-achtig)
+Gebruik: feature blocks achter product screenshots.
+Mint panel: #DDF3E6
+Sky panel: #DCEBFF
+Lime hint: #DDEDAC (spaarzaam, als accent)
+
+4) Typografie
+Font family (aanrader om exact “SaaS modern” te krijgen):
+Primary: Inter Variable
+Fallback: system-ui, -apple-system, Segoe UI, Roboto
+Font weights
+400 (body)
+500 (UI labels)
+600 (subheads, buttons)
+700 (hero headlines)
+Type scale (px)
+Display XL: 56 / lh 64 / w 700
+Display L: 44 / lh 52 / w 700
+H1: 36 / lh 44 / w 700
+H2: 28 / lh 36 / w 700
+H3: 22 / lh 30 / w 600
+Body L: 18 / lh 28 / w 400
+Body: 16 / lh 26 / w 400
+Small: 14 / lh 22 / w 400
+Micro: 12 / lh 18 / w 500
+Stijlregel (Instantly-achtig):
+Headlines kort en “scannable”
+1 kernwoord in Brand Blue 600 of gradient-highlight
+
+5) Layout & spacing
+Grid
+Desktop: 12 columns
+Container max width: 1200px
+Gutter: 24px
+Section padding: 96px top/bottom (desktop), 64px (tablet), 48px (mobile)
+Spacing scale (8pt system + fijne steps)
+4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96
+Density
+Marketing pages: roomy (veel wit)
+App UI: medium (maar nog steeds “calm”)
+
+6) Border radius (exacte set)
+Dit is belangrijk voor de “Instantly + Framer” mix.
+Radius XS: 8px (chips, kleine tags)
+Radius SM: 12px (buttons, inputs)
+Radius MD: 16px (cards)
+Radius LG: 24px (sections/panels)
+Radius XL: 32px (hero panels / large containers)
+Radius 2XL: 40px (special frames / big modals)
+Radius Command: 48px (de Framer-achtige command bar/pill)
+Pill: 9999px (badges)
+
+7) Borders & shadows
+7.1 Borders
+Light cards: 1px solid #E5E6EA
+Subtle separators: 1px solid rgba(9,9,12,0.06)
+Dark surfaces: 1px solid rgba(255,255,255,0.10)
+Gradient stroke (special): 2px spectral gradient
+7.2 Shadows (zacht, “floating”)
+Shadow SM (cards)
+0 1px 2px rgba(9,9,12,0.06), 0 8px 24px rgba(9,9,12,0.08)
+Shadow MD (floating screenshots)
+0 12px 40px rgba(9,9,12,0.12)
+Shadow LG (hero overlays)
+0 20px 70px rgba(9,9,12,0.18)
+Glow (dark theme accent)
+0 0 0 1px rgba(255,255,255,0.08), 0 0 40px rgba(16,121,252,0.25)
+
+8) Component specs (copy-paste voor AI)
+8.1 Buttons
+Primary
+Height: 44px (desktop), 40px (mobile)
+Padding: 0 18px
+Radius: 12px
+Bg: #1079FC
+Text: white, weight 600
+Hover: bg → #0E67DD
+Focus ring: 0 0 0 3px rgba(16,121,252,0.30)
+Secondary
+Bg: white
+Border: 1px solid #E5E6EA
+Text: #2B2F38
+Hover: bg #EFF2F7
+Ghost
+Bg transparent, text #1079FC
+Hover: rgba(16,121,252,0.08)
+8.2 Cards (Instantly basis)
+Bg: #FFF
+Border: 1px solid #E5E6EA
+Radius: 16px
+Padding: 24px
+Shadow: Shadow SM
+Header spacing: 12px
+Icon bubble: 40px, radius 12px, bg #EFF2F7
+8.3 Feature panels (met pastel blok achter screenshot)
+Panel radius: 24px
+Panel padding: 28–32px
+Panel bg: mint/sky gradients (heel subtiel)
+Screenshot frame:
+bg: white
+border: 1px solid rgba(9,9,12,0.08)
+radius: 16px
+shadow: Shadow MD
+8.4 “Command Bar” (Framer signature element)
+Dit is je herkenbaarste element.
+Height: 92–104px (zoals in screenshot “Dani”)
+Radius: 48px
+Bg: rgba(11,11,18,0.92)
+Border: 2px spectral gradient stroke
+Inner padding: 28px (left), 22px (right)
+Text: 28–32px, weight 500/600, kleur rgba(255,255,255,0.90)
+CTA icon button inside:
+44x44
+radius: 12px
+bg: rgba(255,255,255,0.10)
+hover: rgba(255,255,255,0.16)
+8.5 Badges / tags
+Height: 26px
+Radius: 9999px
+Padding: 0 10px
+Bg: rgba(16,121,252,0.10)
+Text: #0E67DD, 12px, weight 600
+8.6 Links
+Default: #1079FC
+Hover underline (altijd)
+Visited: niet paars maken (blijft blue)
+
+9) Iconografie & illustraties
+Icons
+Style: outline, rounded caps
+Stroke: 1.5px
+Kleur: #1079FC of #667085 (muted)
+In cards: icon in soft bubble (bg #EFF2F7)
+Product visuals
+Gebruik “floating UI screenshots” met zachte schaduw
+Achtergrond: pastel panel + kleine abstracte blokjes (heel subtiel) → Instantly vibe
+In dark sections: screenshots op aurora background met glow rand
+
+10) Motion (micro-interactions)
+Duration: 160–220ms
+Easing: cubic-bezier(0.2, 0.8, 0.2, 1)
+Hover lift cards: translateY(-2px) + iets meer shadow
+Buttons: kleine brightness/contrast shift (geen extreme scale)
+Aurora backgrounds: héél trage gradient drift (optioneel) — “alive” maar niet druk
+
+11) Copy tone (UX writing)
+Kort, direct, positief
+“Tooling” woorden beperken bij KMO’s (geen jargon)
+CTA’s: “Start gratis”, “Bekijk demo”, “Probeer 14 dagen”
+AI-feel: “Laat ons dit voor je doen” i.p.v. “Prompt”
+
+12) Design tokens (exact, voor AI)
+{
+  "color": {
+    "ink": "#09090C",
+    "text": "#2B2F38",
+    "muted": "#667085",
+    "subtle": "#98A2B3",
+    "bg": "#F4F5F8",
+    "surface1": "#FFFFFF",
+    "surface2": "#EFF2F7",
+    "surface3": "#E7ECF5",
+    "border": "#E5E6EA",
+    "brandBlue700": "#0E67DD",
+    "brandBlue600": "#1079FC",
+    "brandBlue500": "#0A96F8",
+    "indigo600": "#5A5CEE",
+    "violet700": "#5C13A0",
+    "violet500": "#A855F7",
+    "lavender400": "#9F5FF0",
+    "cyan500": "#00FFFF",
+    "cyan600": "#00B1FF",
+    "magenta500": "#DC6DDB",
+    "darkBg": "#07060B",
+    "darkSurface": "#0B0B12",
+    "darkElevated": "#121124",
+    "darkBorder": "rgba(255,255,255,0.10)"
+  },
+  "radius": {
+    "xs": 8,
+    "sm": 12,
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "2xl": 40,
+    "command": 48,
+    "pill": 9999
+  },
+  "space": {
+    "4": 4, "8": 8, "12": 12, "16": 16, "20": 20, "24": 24,
+    "32": 32, "40": 40, "48": 48, "64": 64, "80": 80, "96": 96
+  },
+  "shadow": {
+    "sm": "0 1px 2px rgba(9,9,12,0.06), 0 8px 24px rgba(9,9,12,0.08)",
+    "md": "0 12px 40px rgba(9,9,12,0.12)",
+    "lg": "0 20px 70px rgba(9,9,12,0.18)",
+    "glow": "0 0 0 1px rgba(255,255,255,0.08), 0 0 40px rgba(16,121,252,0.25)"
+  }
+}
+
+

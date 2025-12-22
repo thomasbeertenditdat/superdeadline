@@ -26,7 +26,7 @@ function generateId(): string {
 }
 
 export default function InputScreen() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const flatListRef = useRef<FlatList>(null);
@@ -134,7 +134,11 @@ export default function InputScreen() {
           styles.messageBubble,
           isUser ? styles.userBubble : styles.assistantBubble,
           {
-            backgroundColor: isUser ? Colors.primary : theme.surface,
+            backgroundColor: isUser 
+              ? Colors.primary 
+              : isDark ? theme.surfaceSecondary : theme.surface,
+            borderWidth: isUser ? 0 : 1,
+            borderColor: theme.border,
           },
         ]}
       >
@@ -190,14 +194,18 @@ export default function InputScreen() {
             {
               backgroundColor: theme.backgroundRoot,
               borderTopColor: theme.border,
-              paddingBottom: tabBarHeight + Spacing.sm,
+              paddingBottom: tabBarHeight + Spacing.xs,
             },
           ]}
         >
           <View
             style={[
               styles.inputWrapper,
-              { backgroundColor: theme.inputBackground },
+              { 
+                backgroundColor: theme.inputBackground,
+                borderWidth: 1,
+                borderColor: theme.border,
+              },
             ]}
           >
             <TextInput
@@ -217,7 +225,7 @@ export default function InputScreen() {
                 styles.sendButton,
                 {
                   backgroundColor: inputText.trim() ? Colors.primary : theme.backgroundSecondary,
-                  opacity: pressed && inputText.trim() ? 0.7 : 1,
+                  opacity: pressed && inputText.trim() ? 0.8 : 1,
                 },
               ]}
               onPress={handleSend}
@@ -236,8 +244,8 @@ export default function InputScreen() {
           </View>
 
           <Pressable style={styles.micButton} disabled>
-            <Feather name="mic" size={20} color={theme.textSecondary} />
-            <ThemedText style={[styles.micLabel, { color: theme.textSecondary }]}>
+            <Feather name="mic" size={18} color={theme.textSubtle} />
+            <ThemedText style={[styles.micLabel, { color: theme.textSubtle }]}>
               Coming soon
             </ThemedText>
           </Pressable>
@@ -261,8 +269,8 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: "80%",
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
     borderRadius: BorderRadius.md,
     marginBottom: Spacing.sm,
   },
@@ -284,7 +292,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     borderRadius: BorderRadius.lg,
-    paddingLeft: Spacing.md,
+    paddingLeft: Spacing.lg,
     paddingRight: Spacing.xs,
     paddingVertical: Spacing.xs,
     minHeight: Spacing.inputHeight,
@@ -298,7 +306,7 @@ const styles = StyleSheet.create({
   sendButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: BorderRadius.sm,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: Spacing.sm,
@@ -308,7 +316,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: Spacing.sm,
-    opacity: 0.5,
+    opacity: 0.6,
   },
   micLabel: {
     ...Typography.small,

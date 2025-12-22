@@ -48,7 +48,7 @@ function getUrgencyColor(urgency: UrgencyLevel): string {
 }
 
 export default function WorkScreen() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const tabBarHeight = useBottomTabBarHeight();
   
@@ -95,21 +95,26 @@ export default function WorkScreen() {
       <Pressable
         style={({ pressed }) => [
           styles.taskCard,
-          { backgroundColor: theme.surface, opacity: pressed ? 0.7 : 1 },
+          { 
+            backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, 
+            borderColor: theme.border,
+            opacity: pressed ? 0.8 : 1,
+          },
         ]}
         onPress={() => navigation.navigate("TaskDetail", { taskId: item.id })}
       >
+        <View style={[styles.urgencyStripe, { backgroundColor: urgencyColor }]} />
         <View style={styles.taskContent}>
-          <ThemedText style={styles.taskTitle} numberOfLines={2}>
+          <ThemedText style={[styles.taskTitle, { color: theme.textInk }]} numberOfLines={2}>
             {item.title}
           </ThemedText>
-          <View style={[styles.dueBadge, { backgroundColor: urgencyColor }]}>
-            <ThemedText style={styles.dueBadgeText}>
+          <View style={[styles.dueBadge, { backgroundColor: `${urgencyColor}20` }]}>
+            <ThemedText style={[styles.dueBadgeText, { color: urgencyColor }]}>
               {item.status === "done" ? "Completed" : formatDueDate(item.dueAt)}
             </ThemedText>
           </View>
         </View>
-        <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+        <Feather name="chevron-right" size={20} color={theme.textSubtle} />
       </Pressable>
     );
   }
@@ -117,11 +122,16 @@ export default function WorkScreen() {
   function renderEmpty() {
     return (
       <View style={styles.emptyContainer}>
-        <Feather name="inbox" size={48} color={theme.textSecondary} />
+        <View style={[styles.emptyIcon, { backgroundColor: theme.surfaceSecondary }]}>
+          <Feather name="inbox" size={32} color={theme.textSubtle} />
+        </View>
+        <ThemedText style={[styles.emptyTitle, { color: theme.text }]}>
+          {filter === "all" ? "No tasks yet" : `No ${filter === "done" ? "completed" : filter} tasks`}
+        </ThemedText>
         <ThemedText style={[styles.emptyText, { color: theme.textSecondary }]}>
           {filter === "all"
-            ? "Nothing here yet.\nTap Input to add your first task."
-            : `No ${filter === "done" ? "completed" : filter} tasks.`}
+            ? "Tap the Input tab to add your first task"
+            : "Tasks will appear here when they match this filter"}
         </ThemedText>
       </View>
     );
@@ -131,17 +141,19 @@ export default function WorkScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <View style={styles.filterContainer}>
+      <View style={[styles.filterContainer, { borderBottomColor: theme.border }]}>
         <FlatList
           horizontal
           data={FILTERS}
           renderItem={({ item }) => (
             <Pressable
-              style={[
+              style={({ pressed }) => [
                 styles.filterChip,
                 {
                   backgroundColor:
-                    filter === item.key ? Colors.primary : theme.surface,
+                    filter === item.key ? Colors.primary : theme.surfaceSecondary,
+                  borderColor: filter === item.key ? Colors.primary : theme.border,
+                  opacity: pressed ? 0.8 : 1,
                 },
               ]}
               onPress={() => setFilter(item.key)}
@@ -175,7 +187,11 @@ export default function WorkScreen() {
         ]}
         ListEmptyComponent={renderEmpty}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={handleRefresh}
+            tintColor={Colors.primary}
+          />
         }
         showsVerticalScrollIndicator={false}
       />
@@ -188,25 +204,26 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filterContainer: {
-    paddingVertical: Spacing.sm,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
   },
   filterList: {
     paddingHorizontal: Spacing.lg,
     gap: Spacing.sm,
   },
   filterChip: {
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.full,
     marginRight: Spacing.sm,
+    borderWidth: 1,
   },
   filterText: {
-    ...Typography.caption,
-    fontWeight: "600",
+    ...Typography.uiLabel,
   },
   taskList: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
+    paddingTop: Spacing.md,
   },
   emptyList: {
     flex: 1,
@@ -215,8 +232,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: Spacing.lg,
-    borderRadius: BorderRadius.sm,
+    paddingLeft: Spacing.md,
+    borderRadius: BorderRadius.md,
     marginBottom: Spacing.sm,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  urgencyStripe: {
+    width: 4,
+    height: "100%",
+    borderRadius: 2,
+    marginRight: Spacing.md,
   },
   taskContent: {
     flex: 1,
@@ -224,19 +250,18 @@ const styles = StyleSheet.create({
   },
   taskTitle: {
     ...Typography.body,
-    fontWeight: "600",
+    fontWeight: "500",
     marginBottom: Spacing.xs,
   },
   dueBadge: {
     alignSelf: "flex-start",
     paddingHorizontal: Spacing.sm,
     paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.xs,
+    borderRadius: BorderRadius.full,
   },
   dueBadgeText: {
     ...Typography.small,
     fontWeight: "600",
-    color: "#FFFFFF",
   },
   emptyContainer: {
     flex: 1,
@@ -244,9 +269,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: Spacing.xl,
   },
+  emptyIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.lg,
+  },
+  emptyTitle: {
+    ...Typography.h3,
+    marginBottom: Spacing.sm,
+  },
   emptyText: {
     ...Typography.body,
     textAlign: "center",
-    marginTop: Spacing.lg,
   },
 });

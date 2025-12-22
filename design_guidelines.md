@@ -1,175 +1,151 @@
 # Superdeadline Design Guidelines
 
-## Design Philosophy
-Superdeadline transforms chaos into calm. The interface should feel like an intelligent assistant—not a rigid todo manager. Every design decision should reduce cognitive load and make task capture feel effortless.
+## Brand Essence
+- **Positioning**: Modern SaaS + AI-native aesthetic
+- **Core feelings**: Clear, trustworthy, premium, effortless power
+- **Visual style**: Dark surfaces with aurora accents, soft glows, clean hierarchy
 
-## Architecture Decisions
+## Color System
 
-### Authentication
-**Required**: Users need accounts to sync tasks across devices and receive server-driven notifications.
-- **Primary Auth**: Email magic link via Supabase Auth (passwordless, friction-free)
-- **No SSO needed for MVP**: Keep it simple; add later if users request
-- **Auth Flow**:
-  - Welcome screen with tagline: "Turn to-do chaos into done"
-  - Single email input + "Get started" button
-  - Check email screen with resend option
-  - Push notification permission request immediately after first login
-- **Account Management**: Settings screen with logout only (no delete account in V1)
+### Primary Brand Colors
+- **Brand Blue 600** (Primary CTA): `#1079FC`
+- **Brand Blue 700** (Pressed): `#0E67DD`
+- **Brand Blue 500** (Light): `#0A96F8`
 
-### Navigation
-**Tab Navigation** (3 tabs):
-- **Input** (tab 1): Chat icon - where users capture tasks
-- **Work** (tab 2, center): Checkmark icon - the main task list
-- **Settings** (tab 3): Gear icon - minimal settings (check-in time, logout)
+### Accent Colors
+- **Indigo 600**: `#5A5CEE`
+- **Violet 500**: `#A855F7`
+- **Violet 700**: `#5C13A0`
+- **Lavender 400**: `#9F5FF0`
+- **Cyan 500**: `#00FFFF`
+- **Cyan 600**: `#00B1FF`
+- **Magenta 500**: `#DC6DDB`
 
-Position core action (Input/Chat) on the left as the entry point, with Work as the central focus.
+### Urgency Colors
+- **Overdue Red**: `#EF4444`
+- **Due Soon Orange**: `#F59E0B`
+- **Later Grey**: `#667085`
+- **Success Green**: `#10B981`
 
-### Screen Specifications
+### Dark Theme (Primary - AI-native look)
+- **Background Root**: `#07060B`
+- **Background Default**: `#0B0B12`
+- **Background Secondary**: `#121124`
+- **Border**: `rgba(255,255,255,0.10)`
+- **Text Primary**: `rgba(255,255,255,0.92)`
+- **Text Secondary**: `rgba(255,255,255,0.70)`
+- **Text Subtle**: `rgba(255,255,255,0.50)`
 
-#### 1. Input (Chat) Screen
-- **Purpose**: Frictionless task capture through conversational interface
-- **Header**: Transparent, no title, no buttons
-- **Layout**:
-  - ScrollView with chat message bubbles (user messages right-aligned, system messages left-aligned)
-  - Messages appear above the input composer
-  - Input composer fixed at bottom with safe area inset
-- **Components**:
-  - Chat message bubbles (rounded, subtle background)
-  - Text input with placeholder: "What needs to get done?"
-  - Send button (only enabled when text is entered)
-  - Microphone button (disabled, grey, with "Coming soon" tooltip)
-- **Safe Area**: 
-  - Top: insets.top + Spacing.xl (transparent header)
-  - Bottom: tabBarHeight + Spacing.xl
+### Light Theme
+- **Background Root**: `#F4F5F8`
+- **Background Default**: `#FFFFFF`
+- **Surface**: `#FFFFFF`
+- **Surface Secondary**: `#EFF2F7`
+- **Border**: `#E5E6EA`
+- **Text Primary**: `#2B2F38`
+- **Text Ink**: `#09090C`
+- **Text Secondary**: `#667085`
 
-#### 2. Work (Task List) Screen
-- **Purpose**: See all tasks sorted by urgency; focus on doing, not organizing
-- **Header**: Default navigation header, title: "Work", no buttons
-- **Layout**:
-  - Segmented control at top: All | Overdue | Due Soon | Later | Done
-  - FlatList with task cards grouped by urgency
-  - Pull-to-refresh enabled
-  - Empty state: "Nothing here yet. Tap Input to add your first task."
-- **Task Card Components**:
-  - Title (bold, truncated at 2 lines)
-  - Due date badge with color coding (red=overdue, orange=due soon, grey=later)
-  - Tap card to navigate to Detail screen
-- **Safe Area**:
-  - Top: Spacing.xl (has header)
-  - Bottom: tabBarHeight + Spacing.xl
+## Typography
 
-#### 3. Detail (Task View) Screen
-- **Purpose**: View task details and take action (Done, Snooze)
-- **Header**: Default navigation header with back button (left), title: task title (truncated)
-- **Layout**: ScrollView form with sections
-- **Components**:
-  - Task title (large, editable on tap - optional V1)
-  - Due date section with calendar icon, shows if deadline was explicit/inferred/default
-  - Next reminder section (grey text, shows next_reminder_at)
-  - Action buttons at bottom (above safe area):
-    - **Done button**: Full width, primary color, bold
-    - **Snooze button**: Full width, secondary style, "Snooze..." opens bottom sheet with time options
-- **Safe Area**:
-  - Top: Spacing.xl (has header)
-  - Bottom: insets.bottom + Spacing.xl (no tab bar on modal stack)
+### Font Family
+- Primary: System default (SF Pro on iOS, Roboto on Android)
+- Web fallback: Inter, system-ui, -apple-system
 
-#### 4. Settings Screen
-- **Purpose**: Minimal configuration
-- **Header**: Default navigation header, title: "Settings"
-- **Layout**: ScrollView with grouped sections
-- **Components**:
-  - Check-in time picker (for overdue reminders, default 20:30)
-  - Logout button (destructive style)
-- **Safe Area**: 
-  - Top: Spacing.xl
-  - Bottom: tabBarHeight + Spacing.xl
+### Type Scale
+- **Display L**: 44px, weight 700
+- **H1**: 36px, weight 700
+- **H2**: 28px, weight 700
+- **H3**: 22px, weight 600
+- **Body L**: 18px, weight 400
+- **Body**: 16px, weight 400
+- **Caption**: 14px, weight 400
+- **Small/Micro**: 12px, weight 500
+- **UI Label**: 14px, weight 500
+- **Button**: 16px, weight 600
 
-## Design System
+## Spacing System (8pt base)
+- **xs**: 4px
+- **sm**: 8px
+- **md**: 12px
+- **lg**: 16px
+- **xl**: 24px
+- **2xl**: 32px
+- **3xl**: 40px
+- **4xl**: 48px
+- **5xl**: 64px
 
-### Color Palette
-**Primary**: Calm, focused purple
-- Primary: `#6366F1` (Indigo-500 - for CTA buttons, active states)
-- Primary Dark: `#4F46E5` (pressed state)
+## Border Radius
+- **xs**: 8px (chips, tags)
+- **sm**: 12px (buttons, inputs)
+- **md**: 16px (cards)
+- **lg**: 24px (panels)
+- **xl**: 32px (hero panels)
+- **2xl**: 40px (modals)
+- **command**: 48px (special elements)
+- **full/pill**: 9999px (badges)
 
-**Urgency Colors**:
-- Overdue Red: `#EF4444` (for overdue badges)
-- Due Soon Orange: `#F59E0B` (for approaching deadlines)
-- Later Grey: `#6B7280` (for future tasks)
+## Component Specifications
 
-**Neutral Palette**:
-- Background: `#FFFFFF` (light mode) / `#000000` (dark mode)
-- Surface: `#F9FAFB` (light) / `#1F2937` (dark) - for cards
-- Border: `#E5E7EB` (light) / `#374151` (dark)
-- Text Primary: `#111827` (light) / `#F9FAFB` (dark)
-- Text Secondary: `#6B7280` (light) / `#9CA3AF` (dark)
+### Buttons
+- **Primary**: Height 44px, radius 12px, bg `#1079FC`, text white, weight 600
+- **Secondary**: Height 44px, radius 12px, bg surface, border 1px, text primary color
+- **Pressed state**: opacity 0.8
 
-### Typography
-- **Font Family**: System default (San Francisco on iOS, Roboto on Android)
-- **Scale**:
-  - Title Large: 28pt, bold (screen titles)
-  - Title: 20pt, semibold (task titles)
-  - Body: 16pt, regular (task details, chat messages)
-  - Caption: 14pt, regular (due dates, secondary info)
-  - Small: 12pt, regular (timestamps, helper text)
+### Cards
+- Background: Surface color (dark: `#0B0B12`, light: `#FFFFFF`)
+- Border: 1px solid border color
+- Radius: 16px
+- Padding: 24px
 
-### Spacing System
-- `xs`: 4px
-- `sm`: 8px
-- `md`: 12px
-- `lg`: 16px
-- `xl`: 24px
-- `2xl`: 32px
+### Input Fields
+- Height: 44px
+- Radius: 24px (lg)
+- Background: Input background color
+- Border: 1px solid border color
 
-### Component Specifications
+### Badges/Tags
+- Radius: full (9999px)
+- Padding: 8px horizontal, 4px vertical
+- Text: 12px, weight 600
+- Background: Color with 20% opacity
 
-**Task Card**:
-- Background: Surface color
-- Border radius: 12px
-- Padding: Spacing.lg
-- Shadow: None (flat design to reduce visual noise)
-- Pressed state: Slight opacity reduction (0.7)
+### Task Cards
+- Left urgency stripe: 4px width
+- Padding: 16px
+- Radius: 16px
+- Border: 1px solid
 
-**Chat Message Bubble**:
-- User messages: Right-aligned, primary color background, white text
-- System messages: Left-aligned, surface color background, text primary color
-- Border radius: 18px
-- Padding: Spacing.md horizontal, Spacing.sm vertical
-- Max width: 80% of screen width
+## Screen Specifications
 
-**Buttons**:
-- Primary: Background = Primary, Text = White, Height = 48px, Border radius = 12px
-- Secondary: Background = Surface, Text = Primary, Height = 48px, Border radius = 12px, Border = 1px solid Border color
-- Pressed state for floating buttons: 
-  - shadowOffset: {width: 0, height: 2}
-  - shadowOpacity: 0.10
-  - shadowRadius: 2
+### Input (Chat) Screen
+- Header: Hidden (headerShown: false)
+- Top padding: insets.top + Spacing.xl
+- Bottom: Input composer fixed above tab bar
 
-**Input Composer** (bottom of chat):
-- Container: Surface background, border top = 1px Border color
-- Text input: Height = 44px, Border radius = 22px, Background = slight grey tint, Padding = Spacing.md
-- Send button: Circle, diameter = 36px, primary color when active, disabled grey when inactive
+### Work (Task List) Screen
+- Header: Default with title "Work"
+- Filter chips: Horizontal scroll at top
+- Task cards: Sorted by urgency with color-coded stripes
 
-**Due Date Badges**:
-- Small pill shape, border radius = 8px
-- Padding: Spacing.xs horizontal, Spacing.xs vertical
-- Font: Caption size, semibold
-- Color coded: Overdue Red / Due Soon Orange / Later Grey background with white text
+### Task Detail Screen
+- Header: Back button, task title (truncated)
+- Hero section with urgency indicator
+- Notes section with structured display
+- Action buttons at bottom
 
-### Interaction Design
-- All touchable elements have 0.7 opacity on press
-- Swipe actions on task cards optional for V1
-- Pull-to-refresh uses system default indicator
-- Bottom sheet for Snooze options (1 hour, 4 hours, tomorrow, next week)
-- Haptic feedback on task completion (success pattern on iOS)
+### Settings Screen
+- Header: Default with title "Settings"
+- Grouped sections with icon bubbles
+- Time picker expandable
 
-### Accessibility
-- Minimum touch target: 44x44 points
-- Color contrast ratio: Minimum 4.5:1 for text
-- Support Dynamic Type (iOS) and font scaling (Android)
-- Voiceover labels for all interactive elements
-- Reduce motion: Disable subtle animations if system setting enabled
+## Safe Area Guidelines
+- All screens MUST respect safe area insets
+- Tab screens: Use tabBarHeight for bottom padding
+- Modal screens: Use insets.bottom for bottom padding
+- Input screens: Use KeyboardAvoidingView
 
-### Critical Assets
-**None required for MVP**. Use system icons exclusively:
-- Tab icons from SF Symbols (iOS) / Material Icons (Android)
-- Chat bubble, checkmark, gear, calendar, clock icons from @expo/vector-icons (Feather)
+## Interaction Patterns
+- Press opacity: 0.8
+- Haptic feedback on actions (success, impact)
+- Pull-to-refresh with primary color indicator

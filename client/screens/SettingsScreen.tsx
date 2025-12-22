@@ -35,7 +35,7 @@ function formatTime(time: string): string {
 }
 
 export default function SettingsScreen() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const tabBarHeight = useBottomTabBarHeight();
   
   const [settings, setSettings] = useState<UserSettings>({ checkInTime: "20:30" });
@@ -95,17 +95,17 @@ export default function SettingsScreen() {
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
             Reminders
           </ThemedText>
-          <View style={[styles.section, { backgroundColor: theme.surface }]}>
+          <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <Pressable
-              style={styles.settingRow}
+              style={({ pressed }) => [styles.settingRow, { opacity: pressed ? 0.8 : 1 }]}
               onPress={() => setShowTimePicker(!showTimePicker)}
             >
               <View style={styles.settingInfo}>
-                <View style={styles.iconContainer}>
-                  <Feather name="clock" size={20} color={Colors.primary} />
+                <View style={[styles.iconBubble, { backgroundColor: `${Colors.primary}15` }]}>
+                  <Feather name="clock" size={18} color={Colors.primary} />
                 </View>
                 <View>
-                  <ThemedText style={styles.settingLabel}>Daily Check-in Time</ThemedText>
+                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>Daily Check-in Time</ThemedText>
                   <ThemedText style={[styles.settingValue, { color: theme.textSecondary }]}>
                     {formatTime(settings.checkInTime)}
                   </ThemedText>
@@ -114,12 +114,12 @@ export default function SettingsScreen() {
               <Feather
                 name={showTimePicker ? "chevron-up" : "chevron-down"}
                 size={20}
-                color={theme.textSecondary}
+                color={theme.textSubtle}
               />
             </Pressable>
 
             {showTimePicker && (
-              <View style={styles.timePickerContainer}>
+              <View style={[styles.timePickerContainer, { borderTopColor: theme.border }]}>
                 {CHECK_IN_TIMES.map((time) => (
                   <Pressable
                     key={time.value}
@@ -129,8 +129,8 @@ export default function SettingsScreen() {
                         backgroundColor:
                           settings.checkInTime === time.value
                             ? Colors.primary
-                            : theme.backgroundSecondary,
-                        opacity: pressed ? 0.7 : 1,
+                            : isDark ? theme.backgroundSecondary : theme.backgroundSecondary,
+                        opacity: pressed ? 0.8 : 1,
                       },
                     ]}
                     onPress={() => handleTimeSelect(time.value)}
@@ -159,14 +159,14 @@ export default function SettingsScreen() {
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
             About
           </ThemedText>
-          <View style={[styles.section, { backgroundColor: theme.surface }]}>
+          <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
-                <View style={styles.iconContainer}>
-                  <Feather name="info" size={20} color={Colors.primary} />
+                <View style={[styles.iconBubble, { backgroundColor: `${Colors.violet}15` }]}>
+                  <Feather name="info" size={18} color={Colors.violet} />
                 </View>
                 <View>
-                  <ThemedText style={styles.settingLabel}>Version</ThemedText>
+                  <ThemedText style={[styles.settingLabel, { color: theme.textInk }]}>Version</ThemedText>
                   <ThemedText style={[styles.settingValue, { color: theme.textSecondary }]}>
                     1.0.0
                   </ThemedText>
@@ -180,17 +180,17 @@ export default function SettingsScreen() {
           <ThemedText style={[styles.sectionHeader, { color: theme.textSecondary }]}>
             Data
           </ThemedText>
-          <View style={[styles.section, { backgroundColor: theme.surface }]}>
+          <View style={[styles.section, { backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, borderColor: theme.border }]}>
             <Pressable
               style={({ pressed }) => [
                 styles.settingRow,
-                { opacity: pressed ? 0.7 : 1 },
+                { opacity: pressed ? 0.8 : 1 },
               ]}
               onPress={handleClearData}
             >
               <View style={styles.settingInfo}>
-                <View style={styles.iconContainer}>
-                  <Feather name="trash-2" size={20} color={Colors.overdueRed} />
+                <View style={[styles.iconBubble, { backgroundColor: `${Colors.overdueRed}15` }]}>
+                  <Feather name="trash-2" size={18} color={Colors.overdueRed} />
                 </View>
                 <ThemedText style={[styles.settingLabel, { color: Colors.overdueRed }]}>
                   Clear All Data
@@ -204,7 +204,7 @@ export default function SettingsScreen() {
           <ThemedText style={[styles.footerText, { color: theme.textSecondary }]}>
             Superdeadline
           </ThemedText>
-          <ThemedText style={[styles.footerTagline, { color: theme.textSecondary }]}>
+          <ThemedText style={[styles.footerTagline, { color: theme.textSubtle }]}>
             Turn to-do chaos into done.
           </ThemedText>
         </View>
@@ -224,15 +224,16 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xl,
   },
   sectionHeader: {
-    ...Typography.caption,
-    fontWeight: "600",
+    ...Typography.small,
     textTransform: "uppercase",
+    letterSpacing: 0.5,
     marginBottom: Spacing.sm,
     marginLeft: Spacing.sm,
   },
   section: {
-    borderRadius: BorderRadius.sm,
+    borderRadius: BorderRadius.md,
     overflow: "hidden",
+    borderWidth: 1,
   },
   settingRow: {
     flexDirection: "row",
@@ -244,10 +245,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  iconContainer: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
+  iconBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.sm,
     alignItems: "center",
     justifyContent: "center",
     marginRight: Spacing.md,
@@ -265,6 +266,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     padding: Spacing.md,
     gap: Spacing.sm,
+    borderTopWidth: 1,
   },
   timeOption: {
     paddingHorizontal: Spacing.md,
@@ -272,12 +274,11 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.full,
   },
   timeOptionText: {
-    ...Typography.caption,
-    fontWeight: "500",
+    ...Typography.uiLabel,
   },
   footer: {
     alignItems: "center",
-    marginTop: Spacing["3xl"],
+    marginTop: Spacing["2xl"],
     paddingVertical: Spacing.xl,
   },
   footerText: {

@@ -43,6 +43,21 @@ function getDueSourceLabel(source: string): string {
   }
 }
 
+function getUrgencyColor(urgency: string): string {
+  switch (urgency) {
+    case "overdue":
+      return Colors.overdueRed;
+    case "dueSoon":
+      return Colors.dueSoonOrange;
+    case "later":
+      return Colors.laterGrey;
+    case "done":
+      return Colors.successGreen;
+    default:
+      return Colors.laterGrey;
+  }
+}
+
 export default function TaskDetailScreen() {
   const route = useRoute<RouteType>();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -63,8 +78,8 @@ export default function TaskDetailScreen() {
     
     if (found) {
       navigation.setOptions({
-        headerTitle: found.title.length > 20 
-          ? found.title.substring(0, 20) + "..." 
+        headerTitle: found.title.length > 25 
+          ? found.title.substring(0, 25) + "..." 
           : found.title,
       });
     }
@@ -123,13 +138,14 @@ export default function TaskDetailScreen() {
     return (
       <ThemedView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ThemedText>Loading...</ThemedText>
+          <ThemedText style={{ color: theme.textSecondary }}>Loading...</ThemedText>
         </View>
       </ThemedView>
     );
   }
 
   const urgency = getUrgencyLevel(task);
+  const urgencyColor = getUrgencyColor(urgency);
   const isCompleted = task.status === "done";
 
   return (
@@ -137,29 +153,56 @@ export default function TaskDetailScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + Spacing["4xl"] },
+          { paddingBottom: Math.max(insets.bottom, Spacing.lg) + Spacing["3xl"] },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.section, { backgroundColor: theme.surface }]}>
-          <View style={styles.sectionHeader}>
-            <Feather name="file-text" size={20} color={Colors.primary} />
-            <ThemedText style={styles.sectionTitle}>Task</ThemedText>
-          </View>
-          <ThemedText style={styles.taskTitle}>{task.title}</ThemedText>
-          {task.notes ? (
-            <ThemedText style={[styles.taskNotes, { color: theme.textSecondary }]}>
-              {task.notes}
-            </ThemedText>
-          ) : null}
+        <View style={[styles.heroSection, { borderBottomColor: theme.border }]}>
+          <View style={[styles.urgencyIndicator, { backgroundColor: urgencyColor }]} />
+          <ThemedText style={[styles.heroTitle, { color: theme.textInk }]}>
+            {task.title}
+          </ThemedText>
+          {!isCompleted && (
+            <View style={[styles.heroBadge, { backgroundColor: `${urgencyColor}20` }]}>
+              <ThemedText style={[styles.heroBadgeText, { color: urgencyColor }]}>
+                {formatDueDate(task.dueAt)}
+              </ThemedText>
+            </View>
+          )}
+          {isCompleted && (
+            <View style={[styles.heroBadge, { backgroundColor: `${Colors.successGreen}20` }]}>
+              <Feather name="check-circle" size={14} color={Colors.successGreen} style={{ marginRight: 6 }} />
+              <ThemedText style={[styles.heroBadgeText, { color: Colors.successGreen }]}>
+                Completed {task.completedAt ? new Date(task.completedAt).toLocaleDateString() : ""}
+              </ThemedText>
+            </View>
+          )}
         </View>
 
-        <View style={[styles.section, { backgroundColor: theme.surface }]}>
-          <View style={styles.sectionHeader}>
-            <Feather name="calendar" size={20} color={Colors.primary} />
-            <ThemedText style={styles.sectionTitle}>Due Date</ThemedText>
+        {task.notes ? (
+          <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
+            <View style={styles.sectionHeader}>
+              <View style={[styles.iconBubble, { backgroundColor: `${Colors.primary}15` }]}>
+                <Feather name="file-text" size={18} color={Colors.primary} />
+              </View>
+              <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>Notes</ThemedText>
+            </View>
+            <View style={[styles.notesContainer, { backgroundColor: theme.surface, borderColor: theme.borderSubtle }]}>
+              <ThemedText style={[styles.notesText, { color: theme.text }]}>
+                {task.notes}
+              </ThemedText>
+            </View>
           </View>
-          <ThemedText style={styles.dueDate}>
+        ) : null}
+
+        <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
+          <View style={styles.sectionHeader}>
+            <View style={[styles.iconBubble, { backgroundColor: `${Colors.primary}15` }]}>
+              <Feather name="calendar" size={18} color={Colors.primary} />
+            </View>
+            <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>Deadline</ThemedText>
+          </View>
+          <ThemedText style={[styles.dueDate, { color: theme.textInk }]}>
             {new Date(task.dueAt).toLocaleDateString("en-US", {
               weekday: "long",
               year: "numeric",
@@ -167,37 +210,20 @@ export default function TaskDetailScreen() {
               day: "numeric",
             })}
           </ThemedText>
-          <ThemedText style={[styles.dueSource, { color: theme.textSecondary }]}>
+          <ThemedText style={[styles.dueSource, { color: theme.textSubtle }]}>
             {getDueSourceLabel(task.dueSource)}
           </ThemedText>
-          {!isCompleted && (
-            <View
-              style={[
-                styles.urgencyBadge,
-                {
-                  backgroundColor:
-                    urgency === "overdue"
-                      ? Colors.overdueRed
-                      : urgency === "dueSoon"
-                      ? Colors.dueSoonOrange
-                      : Colors.laterGrey,
-                },
-              ]}
-            >
-              <ThemedText style={styles.urgencyText}>
-                {formatDueDate(task.dueAt)}
-              </ThemedText>
-            </View>
-          )}
         </View>
 
         {task.snoozedUntil && new Date(task.snoozedUntil) > new Date() ? (
-          <View style={[styles.section, { backgroundColor: theme.surface }]}>
+          <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
             <View style={styles.sectionHeader}>
-              <Feather name="clock" size={20} color={Colors.dueSoonOrange} />
-              <ThemedText style={styles.sectionTitle}>Snoozed</ThemedText>
+              <View style={[styles.iconBubble, { backgroundColor: `${Colors.dueSoonOrange}15` }]}>
+                <Feather name="clock" size={18} color={Colors.dueSoonOrange} />
+              </View>
+              <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>Snoozed</ThemedText>
             </View>
-            <ThemedText style={[styles.snoozedText, { color: theme.textSecondary }]}>
+            <ThemedText style={[styles.snoozedText, { color: theme.text }]}>
               Until {new Date(task.snoozedUntil).toLocaleString()}
             </ThemedText>
           </View>
@@ -210,7 +236,7 @@ export default function TaskDetailScreen() {
                 style={({ pressed }) => [
                   styles.actionButton,
                   styles.doneButton,
-                  { opacity: pressed ? 0.7 : 1 },
+                  { opacity: pressed ? 0.8 : 1 },
                 ]}
                 onPress={handleMarkDone}
               >
@@ -221,7 +247,8 @@ export default function TaskDetailScreen() {
               <Pressable
                 style={({ pressed }) => [
                   styles.actionButton,
-                  { backgroundColor: theme.surface, opacity: pressed ? 0.7 : 1 },
+                  styles.secondaryButton,
+                  { backgroundColor: theme.surface, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
                 ]}
                 onPress={() => setShowSnoozeModal(true)}
               >
@@ -231,17 +258,7 @@ export default function TaskDetailScreen() {
                 </ThemedText>
               </Pressable>
             </>
-          ) : (
-            <View style={[styles.completedBadge, { backgroundColor: Colors.successGreen }]}>
-              <Feather name="check-circle" size={20} color="#FFFFFF" />
-              <ThemedText style={styles.completedText}>
-                Completed on{" "}
-                {task.completedAt
-                  ? new Date(task.completedAt).toLocaleDateString()
-                  : ""}
-              </ThemedText>
-            </View>
-          )}
+          ) : null}
 
           <Pressable
             style={({ pressed }) => [
@@ -250,7 +267,7 @@ export default function TaskDetailScreen() {
             ]}
             onPress={handleDelete}
           >
-            <Feather name="trash-2" size={18} color={Colors.overdueRed} />
+            <Feather name="trash-2" size={16} color={Colors.overdueRed} />
             <ThemedText style={[styles.deleteText, { color: Colors.overdueRed }]}>
               Delete Task
             </ThemedText>
@@ -268,18 +285,21 @@ export default function TaskDetailScreen() {
           style={styles.modalOverlay}
           onPress={() => setShowSnoozeModal(false)}
         >
-          <View style={[styles.modalContent, { backgroundColor: theme.backgroundRoot }]}>
-            <ThemedText style={styles.modalTitle}>Snooze until...</ThemedText>
+          <Pressable 
+            style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>Snooze until...</ThemedText>
             {SNOOZE_OPTIONS.map((option) => (
               <Pressable
                 key={option.label}
                 style={({ pressed }) => [
                   styles.snoozeOption,
-                  { backgroundColor: theme.surface, opacity: pressed ? 0.7 : 1 },
+                  { backgroundColor: theme.surfaceSecondary, opacity: pressed ? 0.8 : 1 },
                 ]}
                 onPress={() => handleSnooze(option.value)}
               >
-                <ThemedText style={styles.snoozeOptionText}>{option.label}</ThemedText>
+                <ThemedText style={[styles.snoozeOptionText, { color: theme.text }]}>{option.label}</ThemedText>
               </Pressable>
             ))}
             <Pressable
@@ -288,7 +308,7 @@ export default function TaskDetailScreen() {
             >
               <ThemedText style={{ color: theme.textSecondary }}>Cancel</ThemedText>
             </Pressable>
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </ThemedView>
@@ -307,58 +327,81 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.lg,
   },
+  heroSection: {
+    paddingBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
+    borderBottomWidth: 1,
+  },
+  urgencyIndicator: {
+    width: 4,
+    height: 40,
+    borderRadius: 2,
+    position: "absolute",
+    left: -Spacing.lg,
+    top: 0,
+  },
+  heroTitle: {
+    ...Typography.h2,
+    marginBottom: Spacing.md,
+  },
+  heroBadge: {
+    flexDirection: "row",
+    alignSelf: "flex-start",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+  },
+  heroBadgeText: {
+    ...Typography.uiLabel,
+    fontWeight: "600",
+  },
   section: {
     padding: Spacing.lg,
-    borderRadius: BorderRadius.sm,
+    borderRadius: BorderRadius.md,
     marginBottom: Spacing.md,
+    borderWidth: 1,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  iconBubble: {
+    width: 36,
+    height: 36,
+    borderRadius: BorderRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
   },
   sectionTitle: {
-    ...Typography.caption,
-    fontWeight: "600",
-    marginLeft: Spacing.sm,
+    ...Typography.uiLabel,
     textTransform: "uppercase",
-    opacity: 0.7,
+    letterSpacing: 0.5,
   },
-  taskTitle: {
-    ...Typography.title,
-    marginTop: Spacing.xs,
+  notesContainer: {
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
   },
-  taskNotes: {
+  notesText: {
     ...Typography.body,
-    marginTop: Spacing.sm,
   },
   dueDate: {
-    ...Typography.body,
+    ...Typography.bodyL,
     fontWeight: "500",
-    marginTop: Spacing.xs,
   },
   dueSource: {
-    ...Typography.small,
+    ...Typography.caption,
     marginTop: Spacing.xs,
-  },
-  urgencyBadge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.xs,
-    marginTop: Spacing.md,
-  },
-  urgencyText: {
-    ...Typography.small,
-    fontWeight: "600",
-    color: "#FFFFFF",
   },
   snoozedText: {
     ...Typography.body,
-    marginTop: Spacing.xs,
   },
   actionsContainer: {
-    marginTop: Spacing.lg,
+    marginTop: Spacing.xl,
+    gap: Spacing.sm,
   },
   actionButton: {
     flexDirection: "row",
@@ -366,43 +409,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     height: Spacing.buttonHeight,
     borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
   },
   doneButton: {
     backgroundColor: Colors.primary,
   },
+  secondaryButton: {
+    borderWidth: 1,
+  },
   actionButtonText: {
     ...Typography.button,
     color: "#FFFFFF",
-    marginLeft: Spacing.sm,
-  },
-  completedBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    height: Spacing.buttonHeight,
-    borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm,
-  },
-  completedText: {
-    ...Typography.button,
-    color: "#FFFFFF",
-    marginLeft: Spacing.sm,
   },
   deleteButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.md,
+    paddingVertical: Spacing.lg,
     marginTop: Spacing.md,
+    gap: Spacing.sm,
   },
   deleteText: {
     ...Typography.caption,
-    marginLeft: Spacing.sm,
+    fontWeight: "500",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "center",
     alignItems: "center",
     padding: Spacing.xl,
@@ -410,13 +443,13 @@ const styles = StyleSheet.create({
   modalContent: {
     width: "100%",
     maxWidth: 320,
-    borderRadius: BorderRadius.md,
-    padding: Spacing.lg,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.xl,
   },
   modalTitle: {
-    ...Typography.title,
+    ...Typography.h3,
     textAlign: "center",
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.xl,
   },
   snoozeOption: {
     padding: Spacing.lg,
@@ -429,7 +462,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   cancelButton: {
-    padding: Spacing.md,
+    padding: Spacing.lg,
     alignItems: "center",
     borderTopWidth: 1,
     marginTop: Spacing.sm,
