@@ -12,50 +12,116 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { ResultCard } from "@/components/ResultCard";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import { getApiUrl } from "@/lib/query-client";
 import * as storage from "@/lib/storage";
-import type { ChatMessage, Task } from "@/lib/types";
+import type { ChatMessage, Task, LanguageCode } from "@/lib/types";
+import { detectLanguage } from "@/lib/types";
+import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 function generateId(): string {
   return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+}
+
+interface MessageItem {
+  id: string;
+  type: "user" | "result" | "error";
+  content?: string;
+  tasks?: Task[];
+  timestamp: string;
 }
 
 export default function InputScreen() {
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const flatListRef = useRef<FlatList>(null);
   
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<MessageItem[]>([]);
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [language, setLanguage] = useState<LanguageCode>("auto");
+  const [lastCreatedTaskIds, setLastCreatedTaskIds] = useState<string[]>([]);
 
   useEffect(() => {
-    loadMessages();
+    loadData();
   }, []);
 
-  async function loadMessages() {
-    const stored = await storage.getMessages();
-    setMessages(stored);
+  async function loadData() {
+    const settings = await storage.getSettings();
+    setLanguage(settings.language);
+    
+    const storedMessages = await storage.getMessages();
+    const tasks = await storage.getTasks();
+    
+    const items: MessageItem[] = storedMessages.map((msg) => {
+      if (msg.role === "result" && msg.taskIds) {
+        const msgTasks = tasks.filter((t) => msg.taskIds?.includes(t.id));
+        return {
+          id: msg.id,
+          type: "result" as const,
+          tasks: msgTasks,
+          timestamp: msg.timestamp,
+        };
+      }
+      return {
+        id: msg.id,
+        type: msg.role === "user" ? "user" as const : "error" as const,
+        content: msg.content,
+        timestamp: msg.timestamp,
+      };
+    });
+    
+    setMessages(items);
+  }
+
+  async function getEffectiveLanguage(inputText: string): Promise<LanguageCode> {
+    const settings = await storage.getSettings();
+    
+    if (settings.language !== "auto") {
+      return settings.language;
+    }
+    
+    if (settings.detectedLanguage) {
+      return settings.detectedLanguage;
+    }
+    
+    const detected = detectLanguage(inputText);
+    if (detected) {
+      await storage.saveSettings({ ...settings, detectedLanguage: detected });
+      return detected;
+    }
+    
+    return "en";
   }
 
   async function handleSend() {
     if (!inputText.trim() || isLoading) return;
 
-    const userMessage: ChatMessage = {
+    const userContent = inputText.trim();
+    const userMessage: MessageItem = {
       id: generateId(),
-      content: inputText.trim(),
-      role: "user",
+      type: "user",
+      content: userContent,
       timestamp: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    await storage.addMessage(userMessage);
+    await storage.addMessage({
+      id: userMessage.id,
+      content: userContent,
+      role: "user",
+      timestamp: userMessage.timestamp,
+    });
+    
     setInputText("");
     setIsLoading(true);
 
@@ -64,11 +130,12 @@ export default function InputScreen() {
     }
 
     try {
+      const effectiveLanguage = await getEffectiveLanguage(userContent);
       const apiUrl = getApiUrl();
       const response = await fetch(new URL("/api/parse-task", apiUrl).toString(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: userMessage.content }),
+        body: JSON.stringify({ input: userContent, language: effectiveLanguage }),
       });
 
       if (!response.ok) throw new Error("Failed to parse task");
@@ -76,14 +143,27 @@ export default function InputScreen() {
       const parsed = await response.json();
       const tasksData = parsed.tasks || [parsed];
       
+      if (!Array.isArray(tasksData) || tasksData.length === 0) {
+        throw new Error("Invalid response format");
+      }
+      
       const newTasks: Task[] = [];
+      const taskIds: string[] = [];
+      
       for (const taskData of tasksData) {
+        if (!taskData.title || typeof taskData.title !== "string") {
+          throw new Error("Missing task title");
+        }
+        if (!taskData.due_at || typeof taskData.due_at !== "string") {
+          throw new Error("Missing due date");
+        }
+        
         const newTask: Task = {
           id: generateId(),
-          title: taskData.title,
+          title: taskData.title.substring(0, 100),
           notes: taskData.notes || null,
           dueAt: taskData.due_at,
-          dueSource: taskData.due_source,
+          dueSource: taskData.due_source || "default",
           status: "active",
           completedAt: null,
           snoozedUntil: null,
@@ -92,82 +172,127 @@ export default function InputScreen() {
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         };
-        await storage.addTask(newTask);
         newTasks.push(newTask);
+        taskIds.push(newTask.id);
       }
 
-      let responseText: string;
-      if (newTasks.length === 1) {
-        const task = newTasks[0];
-        responseText = `Got it! I've added "${task.title}" to your list.`;
-        if (task.dueSource === "default") {
-          responseText += " I set a deadline of 7 days since you didn't specify one.";
-        }
-      } else {
-        const taskTitles = newTasks.map((t) => `"${t.title}"`).join(" and ");
-        responseText = `Got it! I've added ${newTasks.length} tasks: ${taskTitles}.`;
-      }
+      await storage.addTasks(newTasks);
+      setLastCreatedTaskIds(taskIds);
 
-      const assistantMessage: ChatMessage = {
+      const resultMessage: MessageItem = {
         id: generateId(),
-        content: responseText,
-        role: "assistant",
+        type: "result",
+        tasks: newTasks,
         timestamp: new Date().toISOString(),
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
-      await storage.addMessage(assistantMessage);
+      setMessages((prev) => [...prev, resultMessage]);
+      await storage.addMessage({
+        id: resultMessage.id,
+        content: "",
+        role: "result",
+        timestamp: resultMessage.timestamp,
+        taskIds,
+      });
 
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
     } catch (error) {
       console.error("Error parsing task:", error);
-      const errorMessage: ChatMessage = {
+      const errorMessage: MessageItem = {
         id: generateId(),
-        content: "Sorry, I couldn't understand that. Could you try again?",
-        role: "assistant",
+        type: "error",
+        content: "Could not understand. Try again?",
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMessage]);
-      await storage.addMessage(errorMessage);
+      await storage.addMessage({
+        id: errorMessage.id,
+        content: errorMessage.content!,
+        role: "assistant",
+        timestamp: errorMessage.timestamp,
+      });
     } finally {
       setIsLoading(false);
     }
   }
 
-  function renderMessage({ item }: { item: ChatMessage }) {
-    const isUser = item.role === "user";
+  async function handleUndo() {
+    if (lastCreatedTaskIds.length === 0) return;
+    
+    await storage.deleteTasks(lastCreatedTaskIds);
+    
+    setMessages((prev) => {
+      const lastResultIndex = prev.findIndex(
+        (m) => m.type === "result" && m.tasks?.some((t) => lastCreatedTaskIds.includes(t.id))
+      );
+      if (lastResultIndex >= 0) {
+        return prev.filter((_, i) => i !== lastResultIndex);
+      }
+      return prev;
+    });
+    
+    setLastCreatedTaskIds([]);
+    
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+  }
+
+  function handleTaskPress(taskId: string) {
+    navigation.navigate("TaskDetail", { taskId });
+  }
+
+  function renderMessage({ item, index }: { item: MessageItem; index: number }) {
+    if (item.type === "user") {
+      return (
+        <View style={[styles.messageBubble, styles.userBubble, { backgroundColor: Colors.primary }]}>
+          <ThemedText style={[styles.messageText, { color: "#FFFFFF" }]}>
+            {item.content}
+          </ThemedText>
+        </View>
+      );
+    }
+
+    if (item.type === "result" && item.tasks) {
+      const isLastResult = messages.slice(index + 1).every((m) => m.type === "user");
+      const canUndo = isLastResult && lastCreatedTaskIds.length > 0 && 
+        item.tasks.some((t) => lastCreatedTaskIds.includes(t.id));
+      
+      return (
+        <ResultCard
+          tasks={item.tasks}
+          onTaskPress={handleTaskPress}
+          showUndo={canUndo}
+          onUndo={canUndo ? handleUndo : undefined}
+        />
+      );
+    }
+
     return (
       <View
         style={[
           styles.messageBubble,
-          isUser ? styles.userBubble : styles.assistantBubble,
+          styles.assistantBubble,
           {
-            backgroundColor: isUser 
-              ? Colors.primary 
-              : isDark ? theme.surfaceSecondary : theme.surface,
-            borderWidth: isUser ? 0 : 1,
+            backgroundColor: isDark ? theme.surfaceSecondary : theme.surface,
+            borderWidth: 1,
             borderColor: theme.border,
           },
         ]}
       >
-        <ThemedText
-          style={[
-            styles.messageText,
-            { color: isUser ? "#FFFFFF" : theme.text },
-          ]}
-        >
+        <ThemedText style={[styles.messageText, { color: theme.text }]}>
           {item.content}
         </ThemedText>
       </View>
     );
   }
 
-  const welcomeMessage: ChatMessage = {
+  const welcomeMessage: MessageItem = {
     id: "welcome",
-    content: "What needs to get done? Just tell me in your own words.",
-    role: "assistant",
+    type: "error",
+    content: "What needs to get done?",
     timestamp: new Date().toISOString(),
   };
 

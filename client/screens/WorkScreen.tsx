@@ -2,37 +2,79 @@ import React, { useState, useCallback } from "react";
 import {
   View,
   StyleSheet,
-  FlatList,
+  SectionList,
   Pressable,
   RefreshControl,
+  Modal,
+  Platform,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
+import { SwipeableTaskCard } from "@/components/SwipeableTaskCard";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import * as storage from "@/lib/storage";
 import {
   Task,
   UrgencyLevel,
   getUrgencyLevel,
-  formatDueDate,
-  sortTasksByUrgency,
+  groupTasksByUrgency,
 } from "@/lib/types";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
-type FilterOption = "all" | "overdue" | "dueSoon" | "later" | "done";
+type FilterOption = "active" | "done";
 
-const FILTERS: { key: FilterOption; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "overdue", label: "Overdue" },
-  { key: "dueSoon", label: "Due Soon" },
-  { key: "later", label: "Later" },
-  { key: "done", label: "Done" },
+const SNOOZE_OPTIONS = [
+  { label: "2 hours", value: 2 * 60 * 60 * 1000 },
+  { label: "Tonight (8 PM)", value: getTimeUntil(20, 0) },
+  { label: "Tomorrow morning (9 AM)", value: getTimeUntilTomorrow(9, 0) },
+  { label: "This weekend", value: getTimeUntilWeekend() },
 ];
+
+function getTimeUntil(hour: number, minute: number): number {
+  const now = new Date();
+  const target = new Date(now);
+  target.setHours(hour, minute, 0, 0);
+  if (target <= now) {
+    target.setDate(target.getDate() + 1);
+  }
+  return target.getTime() - now.getTime();
+}
+
+function getTimeUntilTomorrow(hour: number, minute: number): number {
+  const now = new Date();
+  const target = new Date(now);
+  target.setDate(target.getDate() + 1);
+  target.setHours(hour, minute, 0, 0);
+  return target.getTime() - now.getTime();
+}
+
+function getTimeUntilWeekend(): number {
+  const now = new Date();
+  const target = new Date(now);
+  const daysUntilSaturday = (6 - now.getDay() + 7) % 7 || 7;
+  target.setDate(target.getDate() + daysUntilSaturday);
+  target.setHours(10, 0, 0, 0);
+  return target.getTime() - now.getTime();
+}
+
+function getUrgencyTitle(urgency: UrgencyLevel): string {
+  switch (urgency) {
+    case "overdue":
+      return "Overdue";
+    case "dueSoon":
+      return "Due Soon";
+    case "later":
+      return "Later";
+    case "done":
+      return "Completed";
+  }
+}
 
 function getUrgencyColor(urgency: UrgencyLevel): string {
   switch (urgency) {
@@ -47,14 +89,22 @@ function getUrgencyColor(urgency: UrgencyLevel): string {
   }
 }
 
+interface Section {
+  title: string;
+  urgency: UrgencyLevel;
+  data: Task[];
+}
+
 export default function WorkScreen() {
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const tabBarHeight = useBottomTabBarHeight();
   
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [filter, setFilter] = useState<FilterOption>("all");
+  const [filter, setFilter] = useState<FilterOption>("active");
   const [refreshing, setRefreshing] = useState(false);
+  const [snoozeModalVisible, setSnoozeModalVisible] = useState(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,7 +114,7 @@ export default function WorkScreen() {
 
   async function loadTasks() {
     const stored = await storage.getTasks();
-    setTasks(sortTasksByUrgency(stored));
+    setTasks(stored);
   }
 
   async function handleRefresh() {
@@ -73,49 +123,92 @@ export default function WorkScreen() {
     setRefreshing(false);
   }
 
-  function filterTasks(tasks: Task[]): Task[] {
-    if (filter === "all") {
-      return tasks.filter((t) => t.status === "active");
+  async function handleMarkDone(taskId: string) {
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-    if (filter === "done") {
-      return tasks.filter((t) => t.status === "done");
-    }
-    return tasks.filter((t) => {
-      if (t.status !== "active") return false;
-      const urgency = getUrgencyLevel(t);
-      return urgency === filter;
+    
+    await storage.updateTask(taskId, {
+      status: "done",
+      completedAt: new Date().toISOString(),
+      nextReminderAt: null,
     });
+    
+    await loadTasks();
+  }
+
+  function handleOpenSnooze(taskId: string) {
+    setSelectedTaskId(taskId);
+    setSnoozeModalVisible(true);
+  }
+
+  async function handleSnooze(durationMs: number) {
+    if (!selectedTaskId) return;
+    
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+    
+    const snoozedUntil = new Date(Date.now() + durationMs).toISOString();
+    await storage.updateTask(selectedTaskId, { snoozedUntil });
+    
+    setSnoozeModalVisible(false);
+    setSelectedTaskId(null);
+    await loadTasks();
+  }
+
+  function getSections(): Section[] {
+    const activeTasks = tasks.filter((t) => t.status === "active");
+    const doneTasks = tasks.filter((t) => t.status === "done");
+    
+    if (filter === "done") {
+      return doneTasks.length > 0 
+        ? [{ title: "Completed", urgency: "done" as UrgencyLevel, data: doneTasks }]
+        : [];
+    }
+    
+    const grouped = groupTasksByUrgency(activeTasks);
+    const sections: Section[] = [];
+    
+    if (grouped.overdue.length > 0) {
+      sections.push({ title: "Overdue", urgency: "overdue", data: grouped.overdue });
+    }
+    if (grouped.dueSoon.length > 0) {
+      sections.push({ title: "Due Soon", urgency: "dueSoon", data: grouped.dueSoon });
+    }
+    if (grouped.later.length > 0) {
+      sections.push({ title: "Later", urgency: "later", data: grouped.later });
+    }
+    
+    return sections;
+  }
+
+  function renderSectionHeader({ section }: { section: Section }) {
+    const color = getUrgencyColor(section.urgency);
+    return (
+      <View style={[styles.sectionHeader, { backgroundColor: theme.backgroundRoot }]}>
+        <View style={[styles.sectionDot, { backgroundColor: color }]} />
+        <ThemedText style={[styles.sectionTitle, { color: theme.text }]}>
+          {section.title}
+        </ThemedText>
+        <ThemedText style={[styles.sectionCount, { color: theme.textSubtle }]}>
+          {section.data.length}
+        </ThemedText>
+      </View>
+    );
   }
 
   function renderTaskCard({ item }: { item: Task }) {
     const urgency = getUrgencyLevel(item);
-    const urgencyColor = getUrgencyColor(urgency);
 
     return (
-      <Pressable
-        style={({ pressed }) => [
-          styles.taskCard,
-          { 
-            backgroundColor: isDark ? theme.surfaceSecondary : theme.surface, 
-            borderColor: theme.border,
-            opacity: pressed ? 0.8 : 1,
-          },
-        ]}
+      <SwipeableTaskCard
+        task={item}
+        urgency={urgency}
         onPress={() => navigation.navigate("TaskDetail", { taskId: item.id })}
-      >
-        <View style={[styles.urgencyStripe, { backgroundColor: urgencyColor }]} />
-        <View style={styles.taskContent}>
-          <ThemedText style={[styles.taskTitle, { color: theme.textInk }]} numberOfLines={2}>
-            {item.title}
-          </ThemedText>
-          <View style={[styles.dueBadge, { backgroundColor: `${urgencyColor}20` }]}>
-            <ThemedText style={[styles.dueBadgeText, { color: urgencyColor }]}>
-              {item.status === "done" ? "Completed" : formatDueDate(item.dueAt)}
-            </ThemedText>
-          </View>
-        </View>
-        <Feather name="chevron-right" size={20} color={theme.textSubtle} />
-      </Pressable>
+        onDone={() => handleMarkDone(item.id)}
+        onSnooze={() => handleOpenSnooze(item.id)}
+      />
     );
   }
 
@@ -126,64 +219,65 @@ export default function WorkScreen() {
           <Feather name="inbox" size={32} color={theme.textSubtle} />
         </View>
         <ThemedText style={[styles.emptyTitle, { color: theme.text }]}>
-          {filter === "all" ? "No tasks yet" : `No ${filter === "done" ? "completed" : filter} tasks`}
+          {filter === "done" ? "No completed tasks" : "No tasks yet"}
         </ThemedText>
         <ThemedText style={[styles.emptyText, { color: theme.textSecondary }]}>
-          {filter === "all"
-            ? "Tap the Input tab to add your first task"
-            : "Tasks will appear here when they match this filter"}
+          {filter === "done"
+            ? "Complete tasks by swiping right"
+            : "Tap Input to add your first task"}
         </ThemedText>
       </View>
     );
   }
 
-  const filteredTasks = filterTasks(tasks);
+  const sections = getSections();
+  const activeTasks = tasks.filter((t) => t.status === "active");
+  const doneTasks = tasks.filter((t) => t.status === "done");
 
   return (
     <ThemedView style={styles.container}>
       <View style={[styles.filterContainer, { borderBottomColor: theme.border }]}>
-        <FlatList
-          horizontal
-          data={FILTERS}
-          renderItem={({ item }) => (
-            <Pressable
-              style={({ pressed }) => [
-                styles.filterChip,
-                {
-                  backgroundColor:
-                    filter === item.key ? Colors.primary : theme.surfaceSecondary,
-                  borderColor: filter === item.key ? Colors.primary : theme.border,
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
-              onPress={() => setFilter(item.key)}
-            >
-              <ThemedText
-                style={[
-                  styles.filterText,
-                  {
-                    color: filter === item.key ? "#FFFFFF" : theme.text,
-                  },
-                ]}
-              >
-                {item.label}
-              </ThemedText>
-            </Pressable>
-          )}
-          keyExtractor={(item) => item.key}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterList}
-        />
+        <Pressable
+          style={({ pressed }) => [
+            styles.filterChip,
+            {
+              backgroundColor: filter === "active" ? Colors.primary : theme.surfaceSecondary,
+              borderColor: filter === "active" ? Colors.primary : theme.border,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+          onPress={() => setFilter("active")}
+        >
+          <ThemedText style={[styles.filterText, { color: filter === "active" ? "#FFFFFF" : theme.text }]}>
+            Active ({activeTasks.length})
+          </ThemedText>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [
+            styles.filterChip,
+            {
+              backgroundColor: filter === "done" ? Colors.primary : theme.surfaceSecondary,
+              borderColor: filter === "done" ? Colors.primary : theme.border,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+          onPress={() => setFilter("done")}
+        >
+          <ThemedText style={[styles.filterText, { color: filter === "done" ? "#FFFFFF" : theme.text }]}>
+            Done ({doneTasks.length})
+          </ThemedText>
+        </Pressable>
       </View>
 
-      <FlatList
-        data={filteredTasks}
+      <SectionList
+        sections={sections}
         renderItem={renderTaskCard}
+        renderSectionHeader={renderSectionHeader}
         keyExtractor={(item) => item.id}
         contentContainerStyle={[
           styles.taskList,
           { paddingBottom: tabBarHeight + Spacing.xl },
-          filteredTasks.length === 0 && styles.emptyList,
+          sections.length === 0 && styles.emptyList,
         ]}
         ListEmptyComponent={renderEmpty}
         refreshControl={
@@ -194,7 +288,49 @@ export default function WorkScreen() {
           />
         }
         showsVerticalScrollIndicator={false}
+        stickySectionHeadersEnabled={false}
       />
+
+      <Modal
+        visible={snoozeModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSnoozeModalVisible(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setSnoozeModalVisible(false)}
+        >
+          <Pressable 
+            style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>
+              Snooze until...
+            </ThemedText>
+            {SNOOZE_OPTIONS.map((option) => (
+              <Pressable
+                key={option.label}
+                style={({ pressed }) => [
+                  styles.snoozeOption,
+                  { backgroundColor: theme.surfaceSecondary, opacity: pressed ? 0.8 : 1 },
+                ]}
+                onPress={() => handleSnooze(option.value)}
+              >
+                <ThemedText style={[styles.snoozeOptionText, { color: theme.text }]}>
+                  {option.label}
+                </ThemedText>
+              </Pressable>
+            ))}
+            <Pressable
+              style={[styles.cancelButton, { borderColor: theme.border }]}
+              onPress={() => setSnoozeModalVisible(false)}
+            >
+              <ThemedText style={{ color: theme.textSecondary }}>Cancel</ThemedText>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ThemedView>
   );
 }
@@ -204,18 +340,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filterContainer: {
+    flexDirection: "row",
     paddingVertical: Spacing.md,
-    borderBottomWidth: 1,
-  },
-  filterList: {
     paddingHorizontal: Spacing.lg,
+    borderBottomWidth: 1,
     gap: Spacing.sm,
   },
   filterChip: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.full,
-    marginRight: Spacing.sm,
     borderWidth: 1,
   },
   filterText: {
@@ -223,45 +357,29 @@ const styles = StyleSheet.create({
   },
   taskList: {
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
+    paddingTop: Spacing.sm,
   },
   emptyList: {
     flex: 1,
   },
-  taskCard: {
+  sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
-    padding: Spacing.lg,
-    paddingLeft: Spacing.md,
-    borderRadius: BorderRadius.md,
-    marginBottom: Spacing.sm,
-    borderWidth: 1,
-    overflow: "hidden",
+    paddingVertical: Spacing.md,
+    gap: Spacing.sm,
   },
-  urgencyStripe: {
-    width: 4,
-    height: "100%",
-    borderRadius: 2,
-    marginRight: Spacing.md,
+  sectionDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
-  taskContent: {
-    flex: 1,
-    marginRight: Spacing.sm,
-  },
-  taskTitle: {
-    ...Typography.body,
-    fontWeight: "500",
-    marginBottom: Spacing.xs,
-  },
-  dueBadge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.full,
-  },
-  dueBadgeText: {
-    ...Typography.small,
+  sectionTitle: {
+    ...Typography.uiLabel,
     fontWeight: "600",
+    flex: 1,
+  },
+  sectionCount: {
+    ...Typography.small,
   },
   emptyContainer: {
     flex: 1,
@@ -284,5 +402,39 @@ const styles = StyleSheet.create({
   emptyText: {
     ...Typography.body,
     textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: Spacing.xl,
+  },
+  modalContent: {
+    width: "100%",
+    maxWidth: 320,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.xl,
+  },
+  modalTitle: {
+    ...Typography.h3,
+    textAlign: "center",
+    marginBottom: Spacing.xl,
+  },
+  snoozeOption: {
+    padding: Spacing.lg,
+    borderRadius: BorderRadius.sm,
+    marginBottom: Spacing.sm,
+    alignItems: "center",
+  },
+  snoozeOptionText: {
+    ...Typography.body,
+    fontWeight: "500",
+  },
+  cancelButton: {
+    padding: Spacing.lg,
+    alignItems: "center",
+    borderTopWidth: 1,
+    marginTop: Spacing.sm,
   },
 });

@@ -18,28 +18,51 @@ import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import * as storage from "@/lib/storage";
-import { Task, getUrgencyLevel, formatDueDate } from "@/lib/types";
+import { Task, getUrgencyLevel, formatDueDateLong, DueSource } from "@/lib/types";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type RouteType = RouteProp<RootStackParamList, "TaskDetail">;
 
 const SNOOZE_OPTIONS = [
-  { label: "1 hour", value: 1 * 60 * 60 * 1000 },
-  { label: "4 hours", value: 4 * 60 * 60 * 1000 },
-  { label: "Tomorrow", value: 24 * 60 * 60 * 1000 },
-  { label: "Next week", value: 7 * 24 * 60 * 60 * 1000 },
+  { label: "2 hours", value: 2 * 60 * 60 * 1000 },
+  { label: "Tonight", value: getTimeUntil(20, 0) },
+  { label: "Tomorrow morning", value: getTimeUntilTomorrow(9, 0) },
+  { label: "This weekend", value: getTimeUntilWeekend() },
 ];
 
-function getDueSourceLabel(source: string): string {
+function getTimeUntil(hour: number, minute: number): number {
+  const now = new Date();
+  const target = new Date(now);
+  target.setHours(hour, minute, 0, 0);
+  if (target <= now) target.setDate(target.getDate() + 1);
+  return target.getTime() - now.getTime();
+}
+
+function getTimeUntilTomorrow(hour: number, minute: number): number {
+  const now = new Date();
+  const target = new Date(now);
+  target.setDate(target.getDate() + 1);
+  target.setHours(hour, minute, 0, 0);
+  return target.getTime() - now.getTime();
+}
+
+function getTimeUntilWeekend(): number {
+  const now = new Date();
+  const target = new Date(now);
+  const daysUntilSaturday = (6 - now.getDay() + 7) % 7 || 7;
+  target.setDate(target.getDate() + daysUntilSaturday);
+  target.setHours(10, 0, 0, 0);
+  return target.getTime() - now.getTime();
+}
+
+function getDueSourceLabel(source: DueSource): string | null {
   switch (source) {
     case "explicit":
-      return "You set this deadline";
+      return null;
     case "inferred":
-      return "Inferred from your input";
+      return "Estimated deadline";
     case "default":
-      return "Auto-assigned (7 days)";
-    default:
-      return "";
+      return "Auto-assigned deadline";
   }
 }
 
@@ -61,11 +84,12 @@ function getUrgencyColor(urgency: string): string {
 export default function TaskDetailScreen() {
   const route = useRoute<RouteType>();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   
   const [task, setTask] = useState<Task | null>(null);
   const [showSnoozeModal, setShowSnoozeModal] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   useEffect(() => {
     loadTask();
@@ -95,6 +119,7 @@ export default function TaskDetailScreen() {
     await storage.updateTask(task.id, {
       status: "done",
       completedAt: new Date().toISOString(),
+      nextReminderAt: null,
     });
     
     navigation.goBack();
@@ -112,6 +137,44 @@ export default function TaskDetailScreen() {
     await storage.updateTask(task.id, { snoozedUntil });
     setShowSnoozeModal(false);
     navigation.goBack();
+  }
+
+  async function handleMoveDue(days: number) {
+    if (!task) return;
+
+    const currentDue = new Date(task.dueAt);
+    currentDue.setDate(currentDue.getDate() + days);
+    
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    await storage.updateTask(task.id, { 
+      dueAt: currentDue.toISOString(),
+      dueSource: "explicit",
+    });
+    
+    await loadTask();
+  }
+
+  async function handlePickDate(daysFromNow: number) {
+    if (!task) return;
+
+    const newDate = new Date();
+    newDate.setDate(newDate.getDate() + daysFromNow);
+    newDate.setHours(12, 0, 0, 0);
+    
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+
+    await storage.updateTask(task.id, { 
+      dueAt: newDate.toISOString(),
+      dueSource: "explicit",
+    });
+    
+    setShowDatePicker(false);
+    await loadTask();
   }
 
   async function handleDelete() {
@@ -147,6 +210,7 @@ export default function TaskDetailScreen() {
   const urgency = getUrgencyLevel(task);
   const urgencyColor = getUrgencyColor(urgency);
   const isCompleted = task.status === "done";
+  const dueSourceLabel = getDueSourceLabel(task.dueSource);
 
   return (
     <ThemedView style={styles.container}>
@@ -163,10 +227,19 @@ export default function TaskDetailScreen() {
             {task.title}
           </ThemedText>
           {!isCompleted && (
-            <View style={[styles.heroBadge, { backgroundColor: `${urgencyColor}20` }]}>
-              <ThemedText style={[styles.heroBadgeText, { color: urgencyColor }]}>
-                {formatDueDate(task.dueAt)}
-              </ThemedText>
+            <View style={styles.dueBadgeContainer}>
+              <View style={[styles.heroBadge, { backgroundColor: `${urgencyColor}20` }]}>
+                <ThemedText style={[styles.heroBadgeText, { color: urgencyColor }]}>
+                  {formatDueDateLong(task.dueAt)}
+                </ThemedText>
+              </View>
+              {dueSourceLabel ? (
+                <View style={[styles.estimatedBadge, { backgroundColor: `${Colors.dueSoonOrange}20` }]}>
+                  <ThemedText style={[styles.estimatedText, { color: Colors.dueSoonOrange }]}>
+                    {dueSourceLabel}
+                  </ThemedText>
+                </View>
+              ) : null}
             </View>
           )}
           {isCompleted && (
@@ -178,6 +251,57 @@ export default function TaskDetailScreen() {
             </View>
           )}
         </View>
+
+        {!isCompleted ? (
+          <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
+            <View style={styles.sectionHeader}>
+              <View style={[styles.iconBubble, { backgroundColor: `${Colors.primary}15` }]}>
+                <Feather name="calendar" size={18} color={Colors.primary} />
+              </View>
+              <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+                Adjust Deadline
+              </ThemedText>
+            </View>
+            <View style={styles.quickActions}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.quickAction,
+                  { backgroundColor: theme.surface, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+                ]}
+                onPress={() => handleMoveDue(-2)}
+              >
+                <Feather name="arrow-left" size={16} color={Colors.primary} />
+                <ThemedText style={[styles.quickActionText, { color: theme.text }]}>
+                  2 days earlier
+                </ThemedText>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.quickAction,
+                  { backgroundColor: theme.surface, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+                ]}
+                onPress={() => handleMoveDue(2)}
+              >
+                <ThemedText style={[styles.quickActionText, { color: theme.text }]}>
+                  2 days later
+                </ThemedText>
+                <Feather name="arrow-right" size={16} color={Colors.primary} />
+              </Pressable>
+            </View>
+            <Pressable
+              style={({ pressed }) => [
+                styles.pickDateButton,
+                { backgroundColor: theme.surface, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+              ]}
+              onPress={() => setShowDatePicker(true)}
+            >
+              <Feather name="calendar" size={16} color={Colors.primary} />
+              <ThemedText style={[styles.pickDateText, { color: Colors.primary }]}>
+                Pick a date
+              </ThemedText>
+            </Pressable>
+          </View>
+        ) : null}
 
         {task.notes ? (
           <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
@@ -194,26 +318,6 @@ export default function TaskDetailScreen() {
             </View>
           </View>
         ) : null}
-
-        <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
-          <View style={styles.sectionHeader}>
-            <View style={[styles.iconBubble, { backgroundColor: `${Colors.primary}15` }]}>
-              <Feather name="calendar" size={18} color={Colors.primary} />
-            </View>
-            <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>Deadline</ThemedText>
-          </View>
-          <ThemedText style={[styles.dueDate, { color: theme.textInk }]}>
-            {new Date(task.dueAt).toLocaleDateString("en-US", {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </ThemedText>
-          <ThemedText style={[styles.dueSource, { color: theme.textSubtle }]}>
-            {getDueSourceLabel(task.dueSource)}
-          </ThemedText>
-        </View>
 
         {task.snoozedUntil && new Date(task.snoozedUntil) > new Date() ? (
           <View style={[styles.section, { backgroundColor: theme.surfaceSecondary, borderColor: theme.border }]}>
@@ -311,6 +415,50 @@ export default function TaskDetailScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Modal
+        visible={showDatePicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDatePicker(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowDatePicker(false)}
+        >
+          <Pressable 
+            style={[styles.modalContent, { backgroundColor: theme.backgroundDefault }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>Pick a deadline</ThemedText>
+            {[
+              { label: "Today", value: 0 },
+              { label: "Tomorrow", value: 1 },
+              { label: "In 3 days", value: 3 },
+              { label: "In 1 week", value: 7 },
+              { label: "In 2 weeks", value: 14 },
+              { label: "In 1 month", value: 30 },
+            ].map((option) => (
+              <Pressable
+                key={option.label}
+                style={({ pressed }) => [
+                  styles.snoozeOption,
+                  { backgroundColor: theme.surfaceSecondary, opacity: pressed ? 0.8 : 1 },
+                ]}
+                onPress={() => handlePickDate(option.value)}
+              >
+                <ThemedText style={[styles.snoozeOptionText, { color: theme.text }]}>{option.label}</ThemedText>
+              </Pressable>
+            ))}
+            <Pressable
+              style={[styles.cancelButton, { borderColor: theme.border }]}
+              onPress={() => setShowDatePicker(false)}
+            >
+              <ThemedText style={{ color: theme.textSecondary }}>Cancel</ThemedText>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ThemedView>
   );
 }
@@ -344,6 +492,11 @@ const styles = StyleSheet.create({
     ...Typography.h2,
     marginBottom: Spacing.md,
   },
+  dueBadgeContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+  },
   heroBadge: {
     flexDirection: "row",
     alignSelf: "flex-start",
@@ -354,6 +507,16 @@ const styles = StyleSheet.create({
   },
   heroBadgeText: {
     ...Typography.uiLabel,
+    fontWeight: "600",
+  },
+  estimatedBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.full,
+    alignSelf: "flex-start",
+  },
+  estimatedText: {
+    ...Typography.small,
     fontWeight: "600",
   },
   section: {
@@ -380,6 +543,38 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
+  quickActions: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  quickAction: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    gap: Spacing.xs,
+  },
+  quickActionText: {
+    ...Typography.caption,
+    fontWeight: "500",
+  },
+  pickDateButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  pickDateText: {
+    ...Typography.caption,
+    fontWeight: "600",
+  },
   notesContainer: {
     padding: Spacing.lg,
     borderRadius: BorderRadius.sm,
@@ -387,14 +582,6 @@ const styles = StyleSheet.create({
   },
   notesText: {
     ...Typography.body,
-  },
-  dueDate: {
-    ...Typography.bodyL,
-    fontWeight: "500",
-  },
-  dueSource: {
-    ...Typography.caption,
-    marginTop: Spacing.xs,
   },
   snoozedText: {
     ...Typography.body,

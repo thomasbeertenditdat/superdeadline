@@ -1,0 +1,298 @@
+Important constraints:
+
+Do not add “intensity” settings anywhere. Intensity must not exist in UI or data model.
+
+Keep the app simple. No enterprise/overengineering. But implement changes cleanly, with good structure and testable core logic.
+
+Deliverables:
+
+Working app with the changes below
+
+Updated database schema/migration if needed
+
+Updated backend endpoints if needed
+
+Updated README describing new settings and notification behavior
+
+A) Language: one consistent user language (P0)
+
+Problem:
+User writes in Dutch, but AI replies in English and task titles are mixed languages. This destroys trust.
+
+Requirements:
+
+Add a Language setting in Settings with:
+
+Default: “Auto (recommended)”
+
+plus a list of the top 10 most-used languages (choose: English, Dutch, French, German, Spanish, Italian, Portuguese, Polish, Turkish, Arabic). If this is hard, implement at least English + Dutch + French + German first, but keep the structure scalable to 10.
+
+Auto language selection:
+
+If Settings = Auto:
+
+Use device locale language as initial preference
+
+If the first user input is clearly another language, switch to that language automatically and persist it
+
+Enforce language everywhere:
+
+All system messages in the Input chat
+
+All AI outputs (task titles and optional notes)
+
+All UI labels
+
+LLM prompt must include target language and style:
+
+If Dutch is selected: output Dutch task titles, not English words like “girlfriend”
+
+Tone should be neutral, short, and clear (no long “Got it!” paragraphs)
+
+Acceptance tests:
+
+10 Dutch inputs => 10 Dutch task titles, and 0 English system replies.
+
+Switching language in settings immediately affects new AI outputs.
+
+Implementation notes:
+
+Store language preference in Supabase per user (user_settings table) and cache locally for fast startup.
+
+Add a lightweight language detector for text input (can be a simple heuristic or a library). Keep it simple.
+
+B) Input chat: replace “Got it!” spam with task pills (P0)
+
+Problem:
+Chat is noisy because of repeated “Got it! I’ve added…” messages.
+
+Requirements:
+
+After parsing input, display a compact “result” UI element in the chat:
+
+A message like “Added 3 tasks” (short)
+
+Under it: a list of task pills (one per created task)
+
+Each task pill shows:
+
+Task title (1 line)
+
+Due label (short)
+
+If deadline was guessed: show a small “Estimated” indicator
+
+Tapping a pill navigates directly to that task’s Detail screen.
+
+Support “Undo” for last creation (optional if easy): deletes tasks created from last message.
+
+Implementation details:
+
+Do not store these system messages as plain text bubbles; build a dedicated component (ResultCard) so chat stays clean.
+
+C) Deadlines: smarter policy + transparent “Estimated” + fast correction (P0)
+
+Problem:
+Many tasks show “Due in 2 days” which feels random/unreliable.
+
+Requirements:
+
+Improve deadline extraction rules:
+
+If user specifies a clear date or weekday (“tomorrow”, “Sunday”, “before Christmas”): assign exact due date.
+
+If user specifies fuzzy timeframe (“this month”, “soon”, “next week”): infer a reasonable due date within that timeframe and set due_source = inferred.
+
+If user provides no time info: set due date = now + 7 days and set due_source = default.
+
+Add fields to task model:
+
+due_source: explicit | inferred | default
+
+optional boolean is_estimated or derive from due_source != explicit
+
+UI changes:
+
+In Work list and Detail, show subtle label if due_source is inferred/default:
+
+“Estimated” or “Guessed”
+
+Add one-tap correction in Detail:
+
+“Move sooner” (e.g. -2 days)
+
+“Move later” (+2 days)
+
+“Pick date” (date picker)
+
+Do not ask follow-up questions during creation. Always create tasks immediately.
+
+Acceptance:
+
+Obvious time inputs map correctly.
+
+Default deadlines are clearly marked as Estimated.
+
+User can correct due date in under 2 taps.
+
+D) Work list: swipe actions + done/snooze in < 1 second (P0)
+
+Problem:
+Work list only has chevrons; actions require extra taps.
+
+Requirements:
+
+Add swipe actions on each task row:
+
+Swipe right: Done
+
+Swipe left: Snooze
+
+Snooze opens quick options:
+
+2 hours
+
+Tonight
+
+Tomorrow morning
+
+This weekend
+
+Also allow tap on task to open detail.
+
+Marking Done must:
+
+Set status done
+
+Stop future reminders (clear next_reminder_at)
+
+Remove it from Active list (unless showing done filter)
+
+Acceptance:
+
+User can snooze or complete a task without opening detail screen.
+
+Done and Snooze operations feel instant.
+
+E) Notifications: digest at check-in + strict spam limits (P0)
+
+Problem:
+We need “nagging done right”, not notification spam.
+
+Requirements:
+
+Implement a daily check-in digest notification at user’s check-in time:
+
+“3 things need attention”
+
+include top 1–2 task titles in the body
+
+Outside of check-in, send extra pushes only for:
+
+Tasks due within 24 hours: at most 1 extra reminder per task per day
+
+Overdue reminders should happen at check-in time only (not multiple times per day).
+
+Hard caps:
+
+Max 3 notifications per day total per user (digest + up to 2 extras)
+
+Add Settings options:
+
+Check-in time (already exists)
+
+Quiet hours (default 22:00–08:00)
+
+“Send test notification” button
+
+Backend/Worker logic:
+
+Worker must respect quiet hours and caps.
+
+If within quiet hours: delay to next allowed time.
+
+Log all notifications in reminder_log.
+
+Acceptance:
+
+A day with 10 tasks should result in max 2–3 notifications total.
+
+Test notification works from Settings.
+
+F) Work screen scanability (P1)
+
+Requirements:
+
+Group tasks with headers:
+
+Overdue
+
+Due soon (next 3 days)
+
+Later
+
+Show absolute date + relative text:
+
+“Thu, Dec 28 • Due tomorrow”
+
+Keep UI clean and minimal.
+
+G) Settings safety + copy (P1)
+
+Requirements:
+
+Rename “Clear All Data” to “Delete all tasks”
+
+Add a confirm modal:
+
+User must type “DELETE” to confirm
+
+Keep Version section
+
+Add Language selection section
+
+H) Task title quality: short action titles + optional notes (P1)
+
+Requirements:
+
+Update LLM parsing prompt:
+
+Title must be short, actionable (max ~60 chars)
+
+Notes optional, store context (max ~200 chars)
+
+UI: show title prominently, notes smaller.
+
+Implementation plan (follow this order)
+
+Add/extend DB schema for user_settings + tasks due_source
+
+Update backend parsing and task creation (language + due_source + short titles)
+
+Update reminder worker for digest + caps + quiet hours + logging
+
+Update mobile app:
+
+Language settings + auto-detect persistence
+
+Input result card with task pills
+
+Work list grouping + swipe actions
+
+Detail: due correction actions + estimated label
+
+Settings: delete confirmation + test notification
+
+Non-goals (do NOT implement now)
+
+Calendar integration
+
+Subtasks
+
+Collaboration / shared lists
+
+Advanced analytics
+
+AI “next step coaching” (later)
+
+Now implement all changes. Keep the code clean, modular, and easy to extend. Include comments where behavior is non-obvious.

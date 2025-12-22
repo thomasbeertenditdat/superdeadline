@@ -7,47 +7,61 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  nl: "Dutch",
+  fr: "French",
+  de: "German",
+  es: "Spanish",
+  it: "Italian",
+  pt: "Portuguese",
+  pl: "Polish",
+  tr: "Turkish",
+  ar: "Arabic",
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/parse-task", async (req, res) => {
     try {
-      const { input } = req.body;
+      const { input, language = "en" } = req.body;
 
       if (!input || typeof input !== "string") {
         return res.status(400).json({ error: "Input is required" });
       }
 
       const now = new Date();
+      const langName = LANGUAGE_NAMES[language] || "English";
+      
       const systemPrompt = `You are a task extraction assistant. Extract ALL separate tasks from the user's input.
 
+LANGUAGE: You MUST respond in ${langName}. All task titles and notes MUST be in ${langName}.
 Current date/time: ${now.toISOString()}
 Timezone: Europe/Brussels
 
 Rules:
 1. IMPORTANT: If the user mentions multiple separate activities, create MULTIPLE tasks. Look for:
-   - Conjunctions like "and", "en", "also", "plus", "ook"
+   - Conjunctions like "and", "en", "und", "et", "also", "plus", "ook"
    - Multiple locations, stores, or places mentioned
    - Multiple days or times mentioned for different activities
    - Separate sentences or clauses describing different actions
-2. Extract a clear, actionable task title for each task (keep it concise, max 60 chars)
-3. Determine the deadline based on any time references
-4. If a clear deadline is given (specific date, "before Friday", "tomorrow", "overmorgen"), use it with due_source: "explicit"
-5. If a fuzzy timeframe is given ("this month", "sometime soon"), pick a reasonable date and use due_source: "inferred"
-6. If no time info at all, set deadline to 7 days from now with due_source: "default"
-7. Extract any context or notes (who it's for, additional details)
-
-Examples of multiple tasks:
-- "Go to Brico day after tomorrow and Hubo the day after" = 2 tasks
-- "Call mom and finish the report by Friday" = 2 tasks
-- "I need to buy groceries, pick up the kids, and send that email" = 3 tasks
+2. Task titles must be SHORT and actionable (max 50 chars, prefer under 40)
+   - Good: "Brico bezoeken" or "Visit Brico"
+   - Bad: "I need to go to the Brico store to buy some things"
+3. Keep original language terms for names, places, stores (Brico, Hubo, etc.)
+4. Determine the deadline based on any time references:
+   - Clear deadline ("tomorrow", "morgen", "before Friday"): due_source = "explicit"
+   - Fuzzy timeframe ("this month", "soon", "binnenkort"): due_source = "inferred"
+   - No time info: deadline = 7 days from now, due_source = "default"
+5. Notes are optional, only include if there's useful context (max 150 chars)
 
 Respond with valid JSON only:
 {
   "tasks": [
     {
-      "title": "string - the task title",
+      "title": "string - short actionable title in ${langName}",
       "due_at": "string - ISO 8601 date format",
       "due_source": "explicit" | "inferred" | "default",
-      "notes": "string or null - any additional context"
+      "notes": "string or null"
     }
   ]
 }`;
