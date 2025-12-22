@@ -110,15 +110,22 @@ export function formatDueDateLong(dueAt: string, language: LanguageCode = "en"):
     day: "numeric" 
   });
   
+  const timeStr = dueDate.toLocaleTimeString(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  
+  const dateTimeStr = `${dateStr}, ${timeStr}`;
+  
   if (diffDays < 0) {
     const absDays = Math.abs(diffDays);
-    return `${dateStr} • ${absDays} ${absDays === 1 ? "day" : "days"} overdue`;
+    return `${dateTimeStr} • ${absDays} ${absDays === 1 ? "day" : "days"} overdue`;
   }
-  if (diffDays === 0) return `${dateStr} • Today`;
-  if (diffDays === 1) return `${dateStr} • Tomorrow`;
-  if (diffDays <= 7) return `${dateStr} • In ${diffDays} days`;
+  if (diffDays === 0) return `${dateTimeStr} • Today`;
+  if (diffDays === 1) return `${dateTimeStr} • Tomorrow`;
+  if (diffDays <= 7) return `${dateTimeStr} • In ${diffDays} days`;
   
-  return dateStr;
+  return dateTimeStr;
 }
 
 export function sortTasksByUrgency(tasks: Task[]): Task[] {
