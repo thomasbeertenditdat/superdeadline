@@ -27,7 +27,7 @@ export interface Task {
   completedAt: string | null;
   snoozedUntil: string | null;
   lastRemindedAt: string | null;
-  nextReminderAt: null;
+  nextReminderAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -79,25 +79,22 @@ export function getUrgencyLevel(task: Task): UrgencyLevel {
 }
 
 export function formatDueDate(dueAt: string, language: LanguageCode = "en"): string {
+  const { getRelativeDate } = require("./translations");
   const locale = language === "auto" ? "en" : language;
   const now = new Date();
   const dueDate = new Date(dueAt);
   const diffMs = dueDate.getTime() - now.getTime();
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
   
-  if (diffDays < 0) {
-    const absDays = Math.abs(diffDays);
-    if (absDays === 1) return "1 day overdue";
-    return `${absDays} days overdue`;
+  if (diffDays <= 7) {
+    return getRelativeDate(language, diffDays);
   }
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Tomorrow";
-  if (diffDays <= 7) return `In ${diffDays} days`;
   
   return dueDate.toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
 export function formatDueDateLong(dueAt: string, language: LanguageCode = "en"): string {
+  const { getRelativeDate } = require("./translations");
   const locale = language === "auto" ? "en" : language;
   const now = new Date();
   const dueDate = new Date(dueAt);
@@ -117,13 +114,9 @@ export function formatDueDateLong(dueAt: string, language: LanguageCode = "en"):
   
   const dateTimeStr = `${dateStr}, ${timeStr}`;
   
-  if (diffDays < 0) {
-    const absDays = Math.abs(diffDays);
-    return `${dateTimeStr} • ${absDays} ${absDays === 1 ? "day" : "days"} overdue`;
+  if (diffDays <= 7) {
+    return `${dateTimeStr} • ${getRelativeDate(language, diffDays)}`;
   }
-  if (diffDays === 0) return `${dateTimeStr} • Today`;
-  if (diffDays === 1) return `${dateTimeStr} • Tomorrow`;
-  if (diffDays <= 7) return `${dateTimeStr} • In ${diffDays} days`;
   
   return dateTimeStr;
 }

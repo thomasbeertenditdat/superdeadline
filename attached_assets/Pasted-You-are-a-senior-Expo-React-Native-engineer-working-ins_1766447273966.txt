@@ -1,0 +1,151 @@
+You are a senior Expo/React Native engineer working inside this repository.
+
+Goal: fix three production-blocking issues in a pragmatic “MVP but ready to grow” way:
+1) Icons do not show in Expo Go (Android).
+2) Voice input transcription fails (see runtime error logs about expo-file-system getInfoAsync deprecation).
+3) UI/strings are inconsistent across device vs Replit web preview (language + UI parity).
+
+Constraints:
+- Keep changes minimal and focused. No big refactors.
+- Prefer Expo-managed compatible solutions (works in Expo Go).
+- Do not add complicated infra. This is still MVP.
+- Add small, clear acceptance checks at the end.
+
+---
+
+## A) FIX VOICE TRANSCRIPTION (P0)
+
+### Problem
+Current log shows:
+- Recording starts/stops
+- Then transcription fails with:
+  "Method getInfoAsync imported from expo-file-system is deprecated..."
+
+This comes from voiceRecordingService.ts using FileSystem.getInfoAsync(). In Expo SDK 54 it can throw.
+
+### Requirements
+- Remove reliance on FileSystem.getInfoAsync entirely.
+- Upload audio using FormData in a React Native safe way (append { uri, name, type }).
+- Ensure it works on Android Expo Go.
+- Add guards for too-short recordings (durationMillis < 400ms => show friendly error and do not call API).
+
+### Implementation steps
+1) Open `voiceRecordingService.ts`.
+2) Remove `const fileInfo = await FileSystem.getInfoAsync(audioUri);` and any dependency on it.
+3) For Platform.OS !== "web":
+   - Create file payload like:
+     const file = { uri: audioUri, name: audioFilename, type: mimeType } as any;
+   - Append to FormData:
+     formData.append("audio", file);
+4) Do not manually set `Content-Type` header for multipart. Let fetch set it with boundary.
+5) Improve error logging: include HTTP status + response text when transcription endpoint fails.
+6) Add a minimum duration guard:
+   - Track start time or use recorder status if available.
+   - If durationMillis is available and < 400ms: return { success:false, error:"Recording too short" }.
+
+### Acceptance checks
+- In Expo Go on Android:
+  - Record 2–3 seconds -> transcription request is made -> endpoint returns transcript -> UI receives transcript.
+  - Record < 0.4s -> no request made -> user sees a friendly message.
+
+---
+
+## B) FIX ICONS NOT SHOWING IN EXPO GO (P0)
+
+### Likely causes
+- Vector icon fonts not loaded before rendering.
+- Some icons might be SVG/image assets that aren’t bundled/transformer-configured.
+
+### Requirements
+- Make Feather icons reliable in Expo Go by explicitly loading icon fonts before app renders.
+- Avoid SVG transformer complexity for now: if any icons are SVG/image assets, replace with @expo/vector-icons for MVP.
+
+### Implementation steps
+1) In `App.tsx`:
+   - Add expo-font + SplashScreen controlled font loading.
+   - Load Feather font (and any other icon packs you use).
+   Example approach:
+   - import * as SplashScreen from "expo-splash-screen";
+   - import { useFonts } from "expo-font";
+   - import { Feather } from "@expo/vector-icons";
+   - call SplashScreen.preventAutoHideAsync() once
+   - const [loaded] = useFonts({ ...Feather.font });
+   - if (!loaded) return null;
+   - once loaded => SplashScreen.hideAsync()
+
+2) Search the codebase for icon usage in navigation tabs/settings rows:
+   - If you find any `<Image source={...icon...}>` used for icons (especially SVG):
+     - Replace them with Feather/Ionicons equivalents for now.
+   - Ensure all icons render in Expo Go without extra Metro config.
+
+### Acceptance checks
+- Expo Go Android shows tab bar icons + settings row icons + send/mic icons (no broken placeholders).
+
+---
+
+## C) FIX LANGUAGE CONSISTENCY (P0)
+
+### Problem
+Some strings are hardcoded in English in InputScreen and WorkScreen, and due-date formatting returns English.
+
+### Requirements
+- Determine a single “resolved language”:
+  - if user explicitly selected a language => use it
+  - else if detectedLanguage exists => use it
+  - else fallback to device locale (expo-localization) or “en”
+- UI strings must come from translations.
+- Task titles and system prompts should follow resolved language (already passed to /api/parse-task, but the UI must match).
+
+### Implementation steps
+1) Add a helper in a shared place (e.g. `lib/i18n.ts`):
+   - `resolveLanguage(settings: UserSettings): LanguageCode`
+   - Use expo-localization to read device locale and map to supported languages.
+2) Add a hook `useT()` (or small helper) that returns:
+   - `{ lang, t }` where t(key) uses getTranslation(lang,key)
+3) Update:
+   - `InputScreen.tsx`
+     - welcome message, placeholder, “Voice Mode”, error messages -> use t()
+   - `WorkScreen.tsx`
+     - “Overdue / Due Soon / Later / Completed / No tasks yet / No completed tasks” -> use t()
+4) Update due date formatting:
+   - In `types.ts`, change `formatDueDate()` and `formatDueDateLong()` so they do not hardcode English.
+   - Pragmatic approach:
+     - Use `toLocaleDateString(locale, ...)` for absolute date
+     - For relative: keep simple but localized via translation keys:
+       - Today / Tomorrow / In X days / X days overdue should be localized.
+     - If full localization is too much now, at minimum: Today/Tomorrow strings should be translated for NL/EN.
+
+### Acceptance checks
+- 10 Dutch inputs => 0 English UI labels/messages on Input + Work screens.
+- Due date labels do not show “Today/Tomorrow/In X days” in English when language is NL.
+
+---
+
+## D) UI PARITY QUICK WINS (P1)
+
+### Requirements
+- Make cards/shadows look acceptable on Android (use elevation).
+- Keep layout stable with keyboard on Android.
+
+### Implementation steps
+1) Audit your shared style tokens (Shadows/card styles):
+   - Ensure Android has `elevation` where appropriate.
+2) Verify InputScreen bottom composer is not obscured:
+   - If needed, add `keyboardVerticalOffset` for Android or rely on KeyboardProvider cleanly.
+
+### Acceptance checks
+- On Android device, cards look like cards (not flat).
+- Input field stays usable with keyboard open.
+
+---
+
+## E) FIX TYPE PITFALL (P1)
+In `types.ts`, Task.nextReminderAt is typed as `null` only.
+Change to `string | null`.
+
+---
+
+## Final output
+- Implement changes, keep diffs small.
+- If you change or add files, list them.
+- Provide a short “How to test in Expo Go” checklist at the end.

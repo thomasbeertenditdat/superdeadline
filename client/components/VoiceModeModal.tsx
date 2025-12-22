@@ -165,6 +165,7 @@ export function VoiceModeModal({
     }
 
     try {
+      const recordingStartTime = Date.now();
       const stopResult = await (audioRecorder.stop() as Promise<string | undefined>);
       const uri = stopResult || audioRecorder.uri;
       

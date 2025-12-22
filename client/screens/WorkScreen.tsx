@@ -252,12 +252,10 @@ export default function WorkScreen() {
           <Feather name="inbox" size={32} color={theme.textSubtle} />
         </View>
         <ThemedText style={[styles.emptyTitle, { color: theme.text }]}>
-          {filter === "done" ? "No completed tasks" : "No tasks yet"}
+          {filter === "done" ? t("noCompletedTasks") : t("noTasks")}
         </ThemedText>
         <ThemedText style={[styles.emptyText, { color: theme.textSecondary }]}>
-          {filter === "done"
-            ? "Complete tasks by swiping right"
-            : "Tap Input to add your first task"}
+          {filter === "done" ? t("completeBySwipe") : t("tapInputToAdd")}
         </ThemedText>
       </View>
     );
@@ -339,7 +337,7 @@ export default function WorkScreen() {
             onPress={(e) => e.stopPropagation()}
           >
             <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>
-              Snooze until...
+              {t("snoozeUntil")}
             </ThemedText>
             {SNOOZE_OPTIONS.map((option) => (
               <Pressable
@@ -359,7 +357,7 @@ export default function WorkScreen() {
               style={[styles.cancelButton, { borderColor: theme.border }]}
               onPress={() => setSnoozeModalVisible(false)}
             >
-              <ThemedText style={{ color: theme.textSecondary }}>Cancel</ThemedText>
+              <ThemedText style={{ color: theme.textSecondary }}>{t("cancel")}</ThemedText>
             </Pressable>
           </Pressable>
         </Pressable>

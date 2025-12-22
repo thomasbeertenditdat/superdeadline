@@ -200,6 +200,10 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     borderWidth: 1,
     overflow: "hidden",
+    ...Platform.select({
+      android: { elevation: 2 },
+      default: {},
+    }),
   },
   urgencyStripe: {
     width: 4,

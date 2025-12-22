@@ -63,7 +63,17 @@ type TranslationKey =
   | "lastTranscript"
   | "microphonePermissionRequired"
   | "openSettings"
-  | "tryAgain";
+  | "tryAgain"
+  | "today"
+  | "inDays"
+  | "dayOverdue"
+  | "daysOverdue"
+  | "whatNeedsToBeDone"
+  | "couldNotUnderstand"
+  | "noCompletedTasks"
+  | "tapInputToAdd"
+  | "completeBySwipe"
+  | "snoozeUntil";
 
 type Translations = Record<LanguageCode, Record<TranslationKey, string>>;
 
@@ -132,6 +142,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Microphone permission required",
     openSettings: "Open Settings",
     tryAgain: "Try Again",
+    today: "Today",
+    inDays: "In {n} days",
+    dayOverdue: "1 day overdue",
+    daysOverdue: "{n} days overdue",
+    whatNeedsToBeDone: "What needs to get done?",
+    couldNotUnderstand: "Could not understand. Try again?",
+    noCompletedTasks: "No completed tasks",
+    tapInputToAdd: "Tap Input to add your first task",
+    completeBySwipe: "Complete tasks by swiping right",
+    snoozeUntil: "Snooze until...",
   },
   en: {
     settings: "Settings",
@@ -197,6 +217,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Microphone permission required",
     openSettings: "Open Settings",
     tryAgain: "Try Again",
+    today: "Today",
+    inDays: "In {n} days",
+    dayOverdue: "1 day overdue",
+    daysOverdue: "{n} days overdue",
+    whatNeedsToBeDone: "What needs to get done?",
+    couldNotUnderstand: "Could not understand. Try again?",
+    noCompletedTasks: "No completed tasks",
+    tapInputToAdd: "Tap Input to add your first task",
+    completeBySwipe: "Complete tasks by swiping right",
+    snoozeUntil: "Snooze until...",
   },
   nl: {
     settings: "Instellingen",
@@ -262,6 +292,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Microfoontoestemming vereist",
     openSettings: "Open Instellingen",
     tryAgain: "Probeer opnieuw",
+    today: "Vandaag",
+    inDays: "Over {n} dagen",
+    dayOverdue: "1 dag te laat",
+    daysOverdue: "{n} dagen te laat",
+    whatNeedsToBeDone: "Wat moet er gedaan worden?",
+    couldNotUnderstand: "Kon het niet begrijpen. Probeer opnieuw?",
+    noCompletedTasks: "Geen voltooide taken",
+    tapInputToAdd: "Tik op Invoer om je eerste taak toe te voegen",
+    completeBySwipe: "Voltooi taken door naar rechts te vegen",
+    snoozeUntil: "Snooze tot...",
   },
   fr: {
     settings: "Paramètres",
@@ -327,6 +367,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Autorisation micro requise",
     openSettings: "Ouvrir Parametres",
     tryAgain: "Reessayer",
+    today: "Aujourd'hui",
+    inDays: "Dans {n} jours",
+    dayOverdue: "1 jour de retard",
+    daysOverdue: "{n} jours de retard",
+    whatNeedsToBeDone: "Que faut-il faire?",
+    couldNotUnderstand: "Impossible de comprendre. Réessayer?",
+    noCompletedTasks: "Aucune tâche terminée",
+    tapInputToAdd: "Appuyez sur Saisie pour ajouter votre première tâche",
+    completeBySwipe: "Terminez les tâches en glissant vers la droite",
+    snoozeUntil: "Reporter jusqu'à...",
   },
   de: {
     settings: "Einstellungen",
@@ -392,6 +442,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Mikrofonberechtigung erforderlich",
     openSettings: "Einstellungen offnen",
     tryAgain: "Erneut versuchen",
+    today: "Heute",
+    inDays: "In {n} Tagen",
+    dayOverdue: "1 Tag überfällig",
+    daysOverdue: "{n} Tage überfällig",
+    whatNeedsToBeDone: "Was muss erledigt werden?",
+    couldNotUnderstand: "Konnte nicht verstanden werden. Erneut versuchen?",
+    noCompletedTasks: "Keine erledigten Aufgaben",
+    tapInputToAdd: "Tippen Sie auf Eingabe, um Ihre erste Aufgabe hinzuzufügen",
+    completeBySwipe: "Aufgaben durch Wischen nach rechts erledigen",
+    snoozeUntil: "Schlummern bis...",
   },
   es: {
     settings: "Ajustes",
@@ -457,6 +517,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Permiso de microfono requerido",
     openSettings: "Abrir Ajustes",
     tryAgain: "Intentar de nuevo",
+    today: "Hoy",
+    inDays: "En {n} días",
+    dayOverdue: "1 día de retraso",
+    daysOverdue: "{n} días de retraso",
+    whatNeedsToBeDone: "¿Qué hay que hacer?",
+    couldNotUnderstand: "No se pudo entender. ¿Intentar de nuevo?",
+    noCompletedTasks: "Sin tareas completadas",
+    tapInputToAdd: "Toca Entrada para añadir tu primera tarea",
+    completeBySwipe: "Completa tareas deslizando hacia la derecha",
+    snoozeUntil: "Posponer hasta...",
   },
   it: {
     settings: "Impostazioni",
@@ -522,6 +592,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Autorizzazione microfono richiesta",
     openSettings: "Apri Impostazioni",
     tryAgain: "Riprova",
+    today: "Oggi",
+    inDays: "Tra {n} giorni",
+    dayOverdue: "1 giorno di ritardo",
+    daysOverdue: "{n} giorni di ritardo",
+    whatNeedsToBeDone: "Cosa c'è da fare?",
+    couldNotUnderstand: "Non ho capito. Riprovare?",
+    noCompletedTasks: "Nessuna attività completata",
+    tapInputToAdd: "Tocca Input per aggiungere la tua prima attività",
+    completeBySwipe: "Completa le attività scorrendo verso destra",
+    snoozeUntil: "Posponi fino a...",
   },
   pt: {
     settings: "Configurações",
@@ -587,6 +667,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Permissao de microfone necessaria",
     openSettings: "Abrir Configuracoes",
     tryAgain: "Tentar novamente",
+    today: "Hoje",
+    inDays: "Em {n} dias",
+    dayOverdue: "1 dia em atraso",
+    daysOverdue: "{n} dias em atraso",
+    whatNeedsToBeDone: "O que precisa ser feito?",
+    couldNotUnderstand: "Não consegui entender. Tentar novamente?",
+    noCompletedTasks: "Nenhuma tarefa concluída",
+    tapInputToAdd: "Toque em Entrada para adicionar sua primeira tarefa",
+    completeBySwipe: "Complete tarefas deslizando para a direita",
+    snoozeUntil: "Adiar até...",
   },
   pl: {
     settings: "Ustawienia",
@@ -652,6 +742,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Wymagane uprawnienia do mikrofonu",
     openSettings: "Otworz Ustawienia",
     tryAgain: "Sprobuj ponownie",
+    today: "Dzisiaj",
+    inDays: "Za {n} dni",
+    dayOverdue: "1 dzień spóźnienia",
+    daysOverdue: "{n} dni spóźnienia",
+    whatNeedsToBeDone: "Co trzeba zrobić?",
+    couldNotUnderstand: "Nie udało się zrozumieć. Spróbować ponownie?",
+    noCompletedTasks: "Brak ukończonych zadań",
+    tapInputToAdd: "Dotknij Wprowadź, aby dodać swoje pierwsze zadanie",
+    completeBySwipe: "Ukończ zadania przesuwając w prawo",
+    snoozeUntil: "Odłóż do...",
   },
   tr: {
     settings: "Ayarlar",
@@ -717,6 +817,16 @@ export const translations: Translations = {
     microphonePermissionRequired: "Mikrofon izni gerekli",
     openSettings: "Ayarlari Ac",
     tryAgain: "Tekrar Dene",
+    today: "Bugün",
+    inDays: "{n} gün içinde",
+    dayOverdue: "1 gün gecikmiş",
+    daysOverdue: "{n} gün gecikmiş",
+    whatNeedsToBeDone: "Ne yapılması gerekiyor?",
+    couldNotUnderstand: "Anlaşılamadı. Tekrar dene?",
+    noCompletedTasks: "Tamamlanmış görev yok",
+    tapInputToAdd: "İlk görevinizi eklemek için Giriş'e dokunun",
+    completeBySwipe: "Görevleri sağa kaydırarak tamamlayın",
+    snoozeUntil: "Şu zamana kadar ertele...",
   },
   ar: {
     settings: "الإعدادات",
@@ -782,10 +892,37 @@ export const translations: Translations = {
     microphonePermissionRequired: "إذن الميكروفون مطلوب",
     openSettings: "فتح الإعدادات",
     tryAgain: "حاول مرة أخرى",
+    today: "اليوم",
+    inDays: "خلال {n} أيام",
+    dayOverdue: "متأخر يوم واحد",
+    daysOverdue: "متأخر {n} أيام",
+    whatNeedsToBeDone: "ما الذي يجب إنجازه؟",
+    couldNotUnderstand: "لم أتمكن من الفهم. حاول مرة أخرى؟",
+    noCompletedTasks: "لا توجد مهام مكتملة",
+    tapInputToAdd: "انقر على إدخال لإضافة مهمتك الأولى",
+    completeBySwipe: "أكمل المهام بالتمرير لليمين",
+    snoozeUntil: "تأجيل حتى...",
   },
 };
 
 export function getTranslation(language: LanguageCode, key: TranslationKey): string {
   const lang = language === "auto" ? "en" : language;
   return translations[lang]?.[key] || translations.en[key] || key;
+}
+
+export function getRelativeDate(language: LanguageCode, diffDays: number): string {
+  if (diffDays < 0) {
+    const absDays = Math.abs(diffDays);
+    if (absDays === 1) {
+      return getTranslation(language, "dayOverdue");
+    }
+    return getTranslation(language, "daysOverdue").replace("{n}", String(absDays));
+  }
+  if (diffDays === 0) {
+    return getTranslation(language, "today");
+  }
+  if (diffDays === 1) {
+    return getTranslation(language, "tomorrow");
+  }
+  return getTranslation(language, "inDays").replace("{n}", String(diffDays));
 }

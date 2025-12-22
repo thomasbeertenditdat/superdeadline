@@ -25,6 +25,7 @@ import { getApiUrl } from "@/lib/query-client";
 import * as storage from "@/lib/storage";
 import type { ChatMessage, Task, LanguageCode } from "@/lib/types";
 import { detectLanguage } from "@/lib/types";
+import { getTranslation } from "@/lib/translations";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 function generateId(): string {
@@ -52,6 +53,8 @@ export default function InputScreen() {
   const [language, setLanguage] = useState<LanguageCode>("auto");
   const [lastCreatedTaskIds, setLastCreatedTaskIds] = useState<string[]>([]);
   const [voiceModeVisible, setVoiceModeVisible] = useState(false);
+
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
 
   useEffect(() => {
     loadData();
@@ -205,7 +208,7 @@ export default function InputScreen() {
       const errorMessage: MessageItem = {
         id: generateId(),
         type: "error",
-        content: "Could not understand. Try again?",
+        content: t("couldNotUnderstand"),
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -354,7 +357,7 @@ export default function InputScreen() {
       const errorMessage: MessageItem = {
         id: generateId(),
         type: "error",
-        content: "Could not understand. Try again?",
+        content: t("couldNotUnderstand"),
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMessage]);
@@ -417,7 +420,7 @@ export default function InputScreen() {
   const welcomeMessage: MessageItem = {
     id: "welcome",
     type: "error",
-    content: "What needs to get done?",
+    content: t("whatNeedsToBeDone"),
     timestamp: new Date().toISOString(),
   };
 
@@ -470,7 +473,7 @@ export default function InputScreen() {
           >
             <TextInput
               style={[styles.textInput, { color: theme.text }]}
-              placeholder="What needs to get done?"
+              placeholder={t("whatNeedsToBeDone")}
               placeholderTextColor={theme.textSecondary}
               value={inputText}
               onChangeText={setInputText}
@@ -509,7 +512,7 @@ export default function InputScreen() {
           >
             <Feather name="mic" size={18} color={Colors.primary} />
             <ThemedText style={[styles.micLabel, { color: Colors.primary }]}>
-              Voice Mode
+              {t("voiceMode")}
             </ThemedText>
           </Pressable>
         </View>

@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Pressable, ViewStyle } from "react-native";
+import { StyleSheet, Pressable, ViewStyle, Platform } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -80,6 +80,7 @@ export function Card({
         styles.card,
         {
           backgroundColor: cardBackgroundColor,
+          ...(Platform.OS === "android" && { elevation: elevation * 2 }),
         },
         animatedStyle,
         style,

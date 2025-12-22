@@ -1,5 +1,4 @@
 import { useAudioRecorder, AudioModule } from "expo-audio";
-import * as FileSystem from "expo-file-system";
 import { Platform } from "react-native";
 import { getApiUrl } from "./query-client";
 import type { LanguageCode } from "./types";
@@ -13,6 +12,9 @@ interface TranscriptionResult {
 
 let audioRecorder: ReturnType<typeof useAudioRecorder> | null = null;
 let currentRecordingUri: string | null = null;
+let recordingStartTime: number | null = null;
+
+const MIN_RECORDING_DURATION_MS = 400;
 
 export async function requestMicrophonePermission(): Promise<boolean> {
   try {
@@ -48,6 +50,7 @@ export async function startRecording(): Promise<boolean> {
       return false;
     }
 
+    recordingStartTime = Date.now();
     audioRecorder.record();
     return true;
   } catch (error) {
@@ -56,18 +59,26 @@ export async function startRecording(): Promise<boolean> {
   }
 }
 
-export async function stopRecording(): Promise<string | null> {
+export async function stopRecording(): Promise<{ uri: string | null; durationMs: number }> {
   try {
-    if (!audioRecorder) return null;
+    if (!audioRecorder) return { uri: null, durationMs: 0 };
+
+    const durationMs = recordingStartTime ? Date.now() - recordingStartTime : 0;
+    recordingStartTime = null;
 
     await audioRecorder.stop();
     const uri = audioRecorder.uri;
     currentRecordingUri = uri;
-    return uri;
+    return { uri, durationMs };
   } catch (error) {
     console.error("Error stopping recording:", error);
-    return null;
+    recordingStartTime = null;
+    return { uri: null, durationMs: 0 };
   }
+}
+
+export function getMinRecordingDuration(): number {
+  return MIN_RECORDING_DURATION_MS;
 }
 
 export function isRecording(): boolean {
@@ -88,22 +99,12 @@ export async function transcribeAudio(
     const blob = await response.blob();
     formData.append("audio", blob, "recording.webm");
   } else {
-    const fileInfo = await FileSystem.getInfoAsync(audioUri);
-    if (!fileInfo.exists) {
-      throw new Error("Audio file not found");
-    }
-
-    const FileClass = (FileSystem as any).File;
-    if (FileClass) {
-      const file = new FileClass(audioUri);
-      formData.append("audio", file);
-    } else {
-      formData.append("audio", {
-        uri: audioUri,
-        type: "audio/m4a",
-        name: "recording.m4a",
-      } as any);
-    }
+    const file = {
+      uri: audioUri,
+      type: "audio/m4a",
+      name: "recording.m4a",
+    } as any;
+    formData.append("audio", file);
   }
 
   if (language && language !== "auto") {
@@ -116,8 +117,14 @@ export async function transcribeAudio(
   });
 
   if (!transcriptionResponse.ok) {
-    const error = await transcriptionResponse.json().catch(() => ({}));
-    throw new Error(error.error || "Transcription failed");
+    const responseText = await transcriptionResponse.text();
+    console.error(`Transcription failed: ${transcriptionResponse.status} - ${responseText}`);
+    let errorMessage = "Transcription failed";
+    try {
+      const errorJson = JSON.parse(responseText);
+      errorMessage = errorJson.error || errorMessage;
+    } catch {}
+    throw new Error(errorMessage);
   }
 
   return transcriptionResponse.json();
