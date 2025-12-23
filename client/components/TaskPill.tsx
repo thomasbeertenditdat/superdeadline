@@ -6,7 +6,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import type { Task, DueSource, LanguageCode } from "@/lib/types";
 import { formatDueDate } from "@/lib/types";
-import { getTranslation } from "@/lib/translations";
+import { getTranslation, getEffectiveLanguageCode } from "@/lib/translations";
 
 interface TaskPillProps {
   task: Task;
@@ -18,11 +18,12 @@ interface TaskPillProps {
 export function TaskPill({ 
   task, 
   onPress,
-  language = "en",
+  language = "auto",
   detectedLanguage = null,
 }: TaskPillProps) {
   const { theme, isDark } = useTheme();
-  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key, detectedLanguage);
+  const effectiveLanguage = getEffectiveLanguageCode(language, detectedLanguage);
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(effectiveLanguage, key);
   const estimatedLabel = task.dueSource !== "explicit" ? t("estimated") : null;
 
   return (

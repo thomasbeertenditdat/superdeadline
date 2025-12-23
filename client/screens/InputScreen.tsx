@@ -531,7 +531,7 @@ export default function InputScreen() {
         visible={voiceModeVisible}
         onClose={() => setVoiceModeVisible(false)}
         onTranscript={handleVoiceTranscript}
-        language={language}
+        language={effectiveLanguage}
       />
     </ThemedView>
   );

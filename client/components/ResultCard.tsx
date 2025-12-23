@@ -6,7 +6,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import { TaskPill } from "./TaskPill";
 import type { Task, LanguageCode } from "@/lib/types";
-import { getTranslation } from "@/lib/translations";
+import { getTranslation, getEffectiveLanguageCode } from "@/lib/translations";
 
 interface ResultCardProps {
   tasks: Task[];
@@ -22,11 +22,12 @@ export function ResultCard({
   onTaskPress, 
   onUndo, 
   showUndo = false,
-  language = "en",
+  language = "auto",
   detectedLanguage = null,
 }: ResultCardProps) {
   const { theme, isDark } = useTheme();
-  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key, detectedLanguage);
+  const effectiveLanguage = getEffectiveLanguageCode(language, detectedLanguage);
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(effectiveLanguage, key);
 
   if (tasks.length === 0) return null;
 
