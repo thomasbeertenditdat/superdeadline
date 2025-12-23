@@ -1,0 +1,219 @@
+You are working on an Expo (React Native) app called “Superdeadline” with 3 main tabs: Input (chat capture), Work (task list), Settings. There is an Express server with endpoints:
+- POST /api/parse-task (LLM converts chaotic input into tasks)
+- POST /api/voice/transcribe (Whisper transcription)
+- POST /api/stats/increment-done + GET /api/stats/:deviceId
+Tasks are stored locally per device (no auth). The project must work in Expo Go.
+
+We have 3 urgent production issues:
+1) Icons show as “□” placeholders in Expo Go (tabs + settings) → must be fixed
+2) Voice inputs don’t work (transcription crashes with expo-file-system getInfoAsync deprecation)
+3) UI + AI responses are mixed language (NL input but English UI/system strings)
+
+Your job:
+- Do a repo-wide fix (not hacks) so the project is stable, Expo Go compatible, and ready to grow.
+- Keep things pragmatic: no enterprise over-engineering, but clean architecture and strong defaults.
+
+──────────────────────────────────────────────────────────────────────────────
+A) FIX ICONS IN EXPO GO (P0)
+──────────────────────────────────────────────────────────────────────────────
+Problem: In Expo Go, vector icons render as missing glyph squares.
+
+Requirements:
+1) In the app entry (App.tsx or the root layout component), explicitly load vector icon fonts at startup.
+2) Use SplashScreen to prevent rendering until fonts are loaded.
+3) Ensure every icon component comes from @expo/vector-icons (Feather/Ionicons/etc), not react-native-vector-icons directly.
+
+Implementation notes:
+- Add:
+  - import * as SplashScreen from "expo-splash-screen"
+  - import { useFonts } from "expo-font"
+  - import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons"
+- Do:
+  - SplashScreen.preventAutoHideAsync()
+  - const [fontsLoaded] = useFonts({ ...Feather.font, ...Ionicons.font, ...MaterialCommunityIcons.font })
+  - When fontsLoaded, hide splash.
+  - While not loaded, render null.
+
+Acceptance:
+- Tab bar icons + Settings icons render correctly in Expo Go on Android.
+
+──────────────────────────────────────────────────────────────────────────────
+B) FIX VOICE INPUT END-TO-END (P0)
+──────────────────────────────────────────────────────────────────────────────
+Current log shows:
+- Recording starts/stops but transcription fails due to expo-file-system getInfoAsync deprecation.
+- Recorded URI might be missing file:// prefix.
+
+Goal:
+- Voice mode works in Expo Go:
+  - Tap “Voice Mode”
+  - App records audio
+  - Stops recording
+  - Uploads audio to /api/voice/transcribe
+  - Receives text
+  - Sends that text through the same task parsing pipeline as typed input
+  - Adds the transcript + result to the chat UI
+  - Creates tasks in local storage
+  - (Optional) auto-restarts listening for the next task batch
+
+Do this in a robust, Expo Go friendly way.
+
+Step B1 — Fix the immediate crash
+- In client/src/services/voiceRecordingService.ts (or wherever it lives):
+  - Stop using FileSystem.getInfoAsync from "expo-file-system"
+  - Either:
+    (Option 1, fastest) import legacy API:
+      import * as FileSystem from "expo-file-system/legacy"
+    OR
+    (Option 2, cleaner) remove getInfoAsync entirely (preferred) and just upload the file via FormData using the URI.
+
+Preferred approach:
+- Remove the getInfoAsync check completely.
+- Normalize the URI before uploading:
+  - If uri starts with "/" → prefix with "file://"
+  - If uri is an object (rare), extract uri.url or uri.uri
+- Validate recording duration / existence:
+  - If no URI or empty recording → show a friendly error in the chat.
+
+Step B2 — Make audio recording stable in Expo Go
+If current recording implementation uses hooks incorrectly or yields unreliable URIs, switch to expo-av recording (expo-av is already installed).
+Implement:
+- startRecording(): requests permission, sets audio mode, starts recording
+- stopRecording(): stops/unloads, returns file:// URI string
+Keep it minimal and reliable.
+
+Step B3 — Upload + transcribe correctly
+- Build FormData:
+  - formData.append("audio", { uri, name: "recording.m4a", type: "audio/m4a" } as any)
+  - formData.append("language", effectiveLanguage)  (see section C)
+- POST to "/api/voice/transcribe"
+- Expect JSON: { text, detected_language }
+
+Step B4 — Voice mode UX (continuous capture)
+Implement or fix VoiceModeModal so that:
+- It has 3 states: idle, listening, processing
+- Primary button toggles listening (start/stop)
+- After stop:
+  - call transcribeAudio()
+  - append the transcript as a user chat message (same style as typed)
+  - run the same parsing+creation pipeline as typed input
+  - show a result bubble that lists created tasks as tappable “task pills”
+- “Keeps listening” behavior:
+  - After processing succeeds, auto-start recording again after 600–1000ms
+  - Provide a clear “Stop” / “Close” control so the user can exit voice mode
+
+Acceptance:
+- No crashes.
+- Voice transcription returns text.
+- Tasks are created and appear in Work screen.
+- Transcript + result appear in the chat thread.
+- Works in Expo Go Android.
+
+──────────────────────────────────────────────────────────────────────────────
+C) FIX LANGUAGE CONSISTENCY (P0)
+──────────────────────────────────────────────────────────────────────────────
+Problem:
+- translations.ts currently maps language "auto" → "en"
+- Input placeholder + “Voice Mode” label + various strings are hardcoded in English
+- NL user input produces English UI/system replies
+
+Goal:
+- If the user’s device / first input is NL, the entire UI + AI outputs must be NL.
+- Support “Auto” plus a manual override in Settings.
+
+Implementation:
+1) Add a robust effective language resolver:
+   - effectiveLanguage =
+       if settings.language !== "auto": settings.language
+       else settings.detectedLanguage ?? deviceLocaleLanguage ?? "en"
+   - deviceLocaleLanguage can come from expo-localization if installed, otherwise:
+       Intl.DateTimeFormat().resolvedOptions().locale → map to "nl"/"en"/etc
+
+2) Update translations.ts:
+   - getTranslation("auto") must NOT return English by default.
+   - If language=="auto", use settings.detectedLanguage if present.
+   - If not present, use device language if supported.
+   - Only fall back to "en" if nothing else.
+
+3) Store detected language:
+   - When user types a message, detect language (your existing detectLanguage helper is fine).
+   - If settings.language === "auto" and detectedLanguage is empty, persist settings.detectedLanguage = detectedLanguage.
+   - When voice transcription returns detected_language, also persist it if in auto mode.
+
+4) Remove hardcoded English strings in UI:
+   - Replace InputScreen placeholder “What needs to get done?” with translations key (you already have typeYourTask / send etc).
+   - Replace “Voice Mode” label with a translation key.
+   - Replace WorkScreen empty-state texts with translation keys.
+   - Replace snooze preset labels with translation keys (2h, tonight, tomorrow morning, this weekend).
+   - Ensure Result bubbles (“Got it…”) use translations and match effectiveLanguage.
+
+5) Ensure AI uses effectiveLanguage:
+   - Typed parse already sends language → keep, but ensure it uses effectiveLanguage.
+   - Voice transcribe should send language hint too.
+   - parse-task system prompt must explicitly force output task titles/notes in that language.
+
+Acceptance:
+- 10 typed inputs in Dutch → 0 English UI strings and 0 English system replies.
+- Tasks titles created from Dutch input are Dutch.
+
+──────────────────────────────────────────────────────────────────────────────
+D) DEADLINE TRANSPARENCY (P0/P1)
+──────────────────────────────────────────────────────────────────────────────
+We decided: every task must have a deadline, even if inferred.
+
+Implement deadline policy + UI:
+- In LLM output, include:
+  - due_at (ISO string)
+  - due_source: "explicit" | "inferred" | "default"
+- If user provided a concrete date/word like “morgen/zondag/voor Kerst” → explicit
+- If user was vague → inferred
+- If no date mentioned → default = now + 7 days
+
+UI requirement:
+- In Work list and Task detail, show a subtle “Estimated” label when due_source != explicit.
+- Provide 1-tap fixes for due date: “Move sooner”, “Move later”, “Pick date”.
+
+Acceptance:
+- Default deadlines never feel “random” because they’re clearly marked as estimated when guessed/default.
+
+──────────────────────────────────────────────────────────────────────────────
+E) CHAT FEEDBACK (“GOT IT!” SPAM) (P1)
+──────────────────────────────────────────────────────────────────────────────
+Keep clarity but reduce noise.
+
+Change the result bubble so it contains:
+- A concise summary: “Added 3 tasks”
+- Below it: pill/chip for each created task title
+- Tapping a pill opens that task’s detail screen
+
+Keep the “Got it!” tone minimal (not repeated per task).
+
+──────────────────────────────────────────────────────────────────────────────
+F) CLEANUP / ARCHITECTURE (P1)
+──────────────────────────────────────────────────────────────────────────────
+Refactor to avoid duplication:
+- Create a shared function in InputScreen (or a service) like:
+  - processUserInput(text: string, source: "typed" | "voice")
+This function should:
+  1) append user message
+  2) call /api/parse-task
+  3) store tasks locally
+  4) append result message with pills
+  5) trigger haptics (optional)
+Both typed send and voice transcript must call this.
+
+Also:
+- If react-native-keyboard-controller causes layout issues in Expo Go, remove KeyboardProvider and rely on KeyboardAvoidingView (Expo Go compatibility > fancy keyboard control).
+
+──────────────────────────────────────────────────────────────────────────────
+DELIVERABLES
+──────────────────────────────────────────────────────────────────────────────
+1) All changes implemented with clean code
+2) No crashes in Expo Go
+3) Icons visible
+4) Voice mode works end-to-end
+5) Language consistent and “auto” no longer forces English
+6) Deadlines show “Estimated” when guessed/default
+7) Result bubbles show task pills
+
+After implementing, do a quick manual test checklist and report what you changed file-by-file.

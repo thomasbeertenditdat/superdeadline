@@ -25,7 +25,7 @@ import { getApiUrl } from "@/lib/query-client";
 import * as storage from "@/lib/storage";
 import type { ChatMessage, Task, LanguageCode } from "@/lib/types";
 import { detectLanguage } from "@/lib/types";
-import { getTranslation } from "@/lib/translations";
+import { getTranslation, getEffectiveLanguageCode, getDeviceLocaleLanguage } from "@/lib/translations";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 function generateId(): string {
@@ -51,10 +51,12 @@ export default function InputScreen() {
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [language, setLanguage] = useState<LanguageCode>("auto");
+  const [detectedLanguage, setDetectedLanguage] = useState<LanguageCode | null>(null);
   const [lastCreatedTaskIds, setLastCreatedTaskIds] = useState<string[]>([]);
   const [voiceModeVisible, setVoiceModeVisible] = useState(false);
 
-  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key);
+  const effectiveLanguage = getEffectiveLanguageCode(language, detectedLanguage);
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(effectiveLanguage, key);
 
   useEffect(() => {
     loadData();
@@ -63,6 +65,7 @@ export default function InputScreen() {
   async function loadData() {
     const settings = await storage.getSettings();
     setLanguage(settings.language);
+    setDetectedLanguage(settings.detectedLanguage);
     
     const storedMessages = await storage.getMessages();
     const tasks = await storage.getTasks();
@@ -88,7 +91,7 @@ export default function InputScreen() {
     setMessages(items);
   }
 
-  async function getEffectiveLanguage(inputText: string): Promise<LanguageCode> {
+  async function resolveLanguageForInput(inputText: string): Promise<LanguageCode> {
     const settings = await storage.getSettings();
     
     if (settings.language !== "auto") {
@@ -102,10 +105,14 @@ export default function InputScreen() {
     const detected = detectLanguage(inputText);
     if (detected) {
       await storage.saveSettings({ ...settings, detectedLanguage: detected });
+      setDetectedLanguage(detected);
       return detected;
     }
     
-    return "en";
+    const deviceLang = getDeviceLocaleLanguage();
+    await storage.saveSettings({ ...settings, detectedLanguage: deviceLang });
+    setDetectedLanguage(deviceLang);
+    return deviceLang;
   }
 
   async function handleSend() {
@@ -135,12 +142,12 @@ export default function InputScreen() {
     }
 
     try {
-      const effectiveLanguage = await getEffectiveLanguage(userContent);
+      const resolvedLanguage = await resolveLanguageForInput(userContent);
       const apiUrl = getApiUrl();
       const response = await fetch(new URL("/api/parse-task", apiUrl).toString(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: userContent, language: effectiveLanguage }),
+        body: JSON.stringify({ input: userContent, language: resolvedLanguage }),
       });
 
       if (!response.ok) throw new Error("Failed to parse task");
@@ -284,12 +291,12 @@ export default function InputScreen() {
     }
 
     try {
-      const effectiveLanguage = await getEffectiveLanguage(userContent);
+      const resolvedLanguage = await resolveLanguageForInput(userContent);
       const apiUrl = getApiUrl();
       const response = await fetch(new URL("/api/parse-task", apiUrl).toString(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: userContent, language: effectiveLanguage }),
+        body: JSON.stringify({ input: userContent, language: resolvedLanguage }),
       });
 
       if (!response.ok) throw new Error("Failed to parse task");

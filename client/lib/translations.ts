@@ -1,4 +1,28 @@
-import { LanguageCode } from "./types";
+import { LanguageCode, SUPPORTED_LANGUAGES } from "./types";
+
+export function getDeviceLocaleLanguage(): LanguageCode {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale || "";
+    const langCode = locale.split("-")[0].toLowerCase();
+    const supported = SUPPORTED_LANGUAGES.find(l => l.code === langCode && l.code !== "auto");
+    return supported ? (langCode as LanguageCode) : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function getEffectiveLanguageCode(
+  language: LanguageCode,
+  detectedLanguage: LanguageCode | null
+): LanguageCode {
+  if (language !== "auto") {
+    return language;
+  }
+  if (detectedLanguage) {
+    return detectedLanguage;
+  }
+  return getDeviceLocaleLanguage();
+}
 
 type TranslationKey =
   | "settings"
@@ -73,7 +97,10 @@ type TranslationKey =
   | "noCompletedTasks"
   | "tapInputToAdd"
   | "completeBySwipe"
-  | "snoozeUntil";
+  | "snoozeUntil"
+  | "estimated"
+  | "addedTasks"
+  | "gotIt";
 
 type Translations = Record<LanguageCode, Record<TranslationKey, string>>;
 
@@ -152,6 +179,9 @@ export const translations: Translations = {
     tapInputToAdd: "Tap Input to add your first task",
     completeBySwipe: "Complete tasks by swiping right",
     snoozeUntil: "Snooze until...",
+    estimated: "Est.",
+    addedTasks: "Added {n} task(s)",
+    gotIt: "Got it!",
   },
   en: {
     settings: "Settings",
@@ -227,6 +257,9 @@ export const translations: Translations = {
     tapInputToAdd: "Tap Input to add your first task",
     completeBySwipe: "Complete tasks by swiping right",
     snoozeUntil: "Snooze until...",
+    estimated: "Est.",
+    addedTasks: "Added {n} task(s)",
+    gotIt: "Got it!",
   },
   nl: {
     settings: "Instellingen",
@@ -302,6 +335,9 @@ export const translations: Translations = {
     tapInputToAdd: "Tik op Invoer om je eerste taak toe te voegen",
     completeBySwipe: "Voltooi taken door naar rechts te vegen",
     snoozeUntil: "Snooze tot...",
+    estimated: "Gesch.",
+    addedTasks: "{n} taak/taken toegevoegd",
+    gotIt: "Begrepen!",
   },
   fr: {
     settings: "Paramètres",
@@ -377,6 +413,9 @@ export const translations: Translations = {
     tapInputToAdd: "Appuyez sur Saisie pour ajouter votre première tâche",
     completeBySwipe: "Terminez les tâches en glissant vers la droite",
     snoozeUntil: "Reporter jusqu'à...",
+    estimated: "Est.",
+    addedTasks: "{n} tâche(s) ajoutée(s)",
+    gotIt: "C'est noté !",
   },
   de: {
     settings: "Einstellungen",
@@ -452,6 +491,9 @@ export const translations: Translations = {
     tapInputToAdd: "Tippen Sie auf Eingabe, um Ihre erste Aufgabe hinzuzufügen",
     completeBySwipe: "Aufgaben durch Wischen nach rechts erledigen",
     snoozeUntil: "Schlummern bis...",
+    estimated: "Gesch.",
+    addedTasks: "{n} Aufgabe(n) hinzugefügt",
+    gotIt: "Verstanden!",
   },
   es: {
     settings: "Ajustes",
@@ -527,6 +569,9 @@ export const translations: Translations = {
     tapInputToAdd: "Toca Entrada para añadir tu primera tarea",
     completeBySwipe: "Completa tareas deslizando hacia la derecha",
     snoozeUntil: "Posponer hasta...",
+    estimated: "Est.",
+    addedTasks: "{n} tarea(s) añadida(s)",
+    gotIt: "Entendido!",
   },
   it: {
     settings: "Impostazioni",
@@ -602,6 +647,9 @@ export const translations: Translations = {
     tapInputToAdd: "Tocca Input per aggiungere la tua prima attività",
     completeBySwipe: "Completa le attività scorrendo verso destra",
     snoozeUntil: "Posponi fino a...",
+    estimated: "Stim.",
+    addedTasks: "Aggiunto/i {n} compito/i",
+    gotIt: "Capito!",
   },
   pt: {
     settings: "Configurações",
@@ -677,6 +725,9 @@ export const translations: Translations = {
     tapInputToAdd: "Toque em Entrada para adicionar sua primeira tarefa",
     completeBySwipe: "Complete tarefas deslizando para a direita",
     snoozeUntil: "Adiar até...",
+    estimated: "Est.",
+    addedTasks: "{n} tarefa(s) adicionada(s)",
+    gotIt: "Entendido!",
   },
   pl: {
     settings: "Ustawienia",
@@ -752,6 +803,9 @@ export const translations: Translations = {
     tapInputToAdd: "Dotknij Wprowadź, aby dodać swoje pierwsze zadanie",
     completeBySwipe: "Ukończ zadania przesuwając w prawo",
     snoozeUntil: "Odłóż do...",
+    estimated: "Sza.",
+    addedTasks: "Dodano {n} zadań",
+    gotIt: "Rozumiem!",
   },
   tr: {
     settings: "Ayarlar",
@@ -827,6 +881,9 @@ export const translations: Translations = {
     tapInputToAdd: "İlk görevinizi eklemek için Giriş'e dokunun",
     completeBySwipe: "Görevleri sağa kaydırarak tamamlayın",
     snoozeUntil: "Şu zamana kadar ertele...",
+    estimated: "Tahm.",
+    addedTasks: "{n} görev eklendi",
+    gotIt: "Anladım!",
   },
   ar: {
     settings: "الإعدادات",
@@ -902,12 +959,15 @@ export const translations: Translations = {
     tapInputToAdd: "انقر على إدخال لإضافة مهمتك الأولى",
     completeBySwipe: "أكمل المهام بالتمرير لليمين",
     snoozeUntil: "تأجيل حتى...",
+    estimated: "تقد.",
+    addedTasks: "تمت إضافة {n} مهمة",
+    gotIt: "فهمت!",
   },
 };
 
-export function getTranslation(language: LanguageCode, key: TranslationKey): string {
-  const lang = language === "auto" ? "en" : language;
-  return translations[lang]?.[key] || translations.en[key] || key;
+export function getTranslation(language: LanguageCode, key: TranslationKey, detectedLanguage?: LanguageCode | null): string {
+  const effectiveLang = getEffectiveLanguageCode(language, detectedLanguage ?? null);
+  return translations[effectiveLang]?.[key] || translations.en[key] || key;
 }
 
 export function getRelativeDate(language: LanguageCode, diffDays: number): string {

@@ -27,18 +27,20 @@ import {
   LanguageCode,
   DEFAULT_SETTINGS,
 } from "@/lib/types";
-import { getTranslation } from "@/lib/translations";
+import { getTranslation, getEffectiveLanguageCode } from "@/lib/translations";
 import { getApiUrl } from "@/lib/query-client";
 import type { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type FilterOption = "active" | "done";
 
-const SNOOZE_OPTIONS = [
-  { label: "2 hours", value: 2 * 60 * 60 * 1000 },
-  { label: "Tonight (8 PM)", value: getTimeUntil(20, 0) },
-  { label: "Tomorrow morning (9 AM)", value: getTimeUntilTomorrow(9, 0) },
-  { label: "This weekend", value: getTimeUntilWeekend() },
-];
+function getSnoozeOptions(t: (key: Parameters<typeof getTranslation>[1]) => string) {
+  return [
+    { label: t("twoHours"), value: 2 * 60 * 60 * 1000 },
+    { label: t("tonight"), value: getTimeUntil(20, 0) },
+    { label: t("tomorrowMorning"), value: getTimeUntilTomorrow(9, 0) },
+    { label: t("thisWeekend"), value: getTimeUntilWeekend() },
+  ];
+}
 
 function getTimeUntil(hour: number, minute: number): number {
   const now = new Date();
@@ -67,16 +69,16 @@ function getTimeUntilWeekend(): number {
   return target.getTime() - now.getTime();
 }
 
-function getUrgencyTitle(urgency: UrgencyLevel): string {
+function getUrgencyTitle(urgency: UrgencyLevel, t: (key: Parameters<typeof getTranslation>[1]) => string): string {
   switch (urgency) {
     case "overdue":
-      return "Overdue";
+      return t("overdue");
     case "dueSoon":
-      return "Due Soon";
+      return t("dueSoon");
     case "later":
-      return "Later";
+      return t("later");
     case "done":
-      return "Completed";
+      return t("completed");
   }
 }
 
@@ -110,10 +112,12 @@ export default function WorkScreen() {
   const [snoozeModalVisible, setSnoozeModalVisible] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [language, setLanguage] = useState<LanguageCode>("auto");
+  const [detectedLanguage, setDetectedLanguage] = useState<LanguageCode | null>(null);
 
+  const effectiveLanguage = getEffectiveLanguageCode(language, detectedLanguage);
   const t = useCallback((key: Parameters<typeof getTranslation>[1]) => {
-    return getTranslation(language, key);
-  }, [language]);
+    return getTranslation(effectiveLanguage, key);
+  }, [effectiveLanguage]);
 
   useFocusEffect(
     useCallback(() => {
@@ -125,6 +129,7 @@ export default function WorkScreen() {
   async function loadLanguage() {
     const settings = await storage.getSettings();
     setLanguage(settings.language);
+    setDetectedLanguage(settings.detectedLanguage);
   }
 
   async function loadTasks() {
@@ -280,7 +285,7 @@ export default function WorkScreen() {
           onPress={() => setFilter("active")}
         >
           <ThemedText style={[styles.filterText, { color: filter === "active" ? "#FFFFFF" : theme.text }]}>
-            Active ({activeTasks.length})
+            {t("active")} ({activeTasks.length})
           </ThemedText>
         </Pressable>
         <Pressable
@@ -295,7 +300,7 @@ export default function WorkScreen() {
           onPress={() => setFilter("done")}
         >
           <ThemedText style={[styles.filterText, { color: filter === "done" ? "#FFFFFF" : theme.text }]}>
-            Done ({doneTasks.length})
+            {t("done")} ({doneTasks.length})
           </ThemedText>
         </Pressable>
       </View>
@@ -339,7 +344,7 @@ export default function WorkScreen() {
             <ThemedText style={[styles.modalTitle, { color: theme.textInk }]}>
               {t("snoozeUntil")}
             </ThemedText>
-            {SNOOZE_OPTIONS.map((option) => (
+            {getSnoozeOptions(t).map((option) => (
               <Pressable
                 key={option.label}
                 style={({ pressed }) => [
