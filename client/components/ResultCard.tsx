@@ -5,23 +5,32 @@ import { useTheme } from "@/hooks/useTheme";
 import { ThemedText } from "@/components/ThemedText";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import { TaskPill } from "./TaskPill";
-import type { Task } from "@/lib/types";
+import type { Task, LanguageCode } from "@/lib/types";
+import { getTranslation } from "@/lib/translations";
 
 interface ResultCardProps {
   tasks: Task[];
   onTaskPress: (taskId: string) => void;
   onUndo?: () => void;
   showUndo?: boolean;
+  language?: LanguageCode;
+  detectedLanguage?: LanguageCode | null;
 }
 
-export function ResultCard({ tasks, onTaskPress, onUndo, showUndo = false }: ResultCardProps) {
+export function ResultCard({ 
+  tasks, 
+  onTaskPress, 
+  onUndo, 
+  showUndo = false,
+  language = "en",
+  detectedLanguage = null,
+}: ResultCardProps) {
   const { theme, isDark } = useTheme();
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key, detectedLanguage);
 
   if (tasks.length === 0) return null;
 
-  const message = tasks.length === 1 
-    ? "Added 1 task" 
-    : `Added ${tasks.length} tasks`;
+  const message = t("addedTasks").replace("{n}", String(tasks.length));
 
   return (
     <View
@@ -46,7 +55,7 @@ export function ResultCard({ tasks, onTaskPress, onUndo, showUndo = false }: Res
             onPress={onUndo}
           >
             <ThemedText style={[styles.undoText, { color: Colors.primary }]}>
-              Undo
+              {t("undo")}
             </ThemedText>
           </Pressable>
         ) : null}
@@ -57,6 +66,8 @@ export function ResultCard({ tasks, onTaskPress, onUndo, showUndo = false }: Res
             key={task.id}
             task={task}
             onPress={() => onTaskPress(task.id)}
+            language={language}
+            detectedLanguage={detectedLanguage}
           />
         ))}
       </View>

@@ -401,6 +401,8 @@ export default function InputScreen() {
           onTaskPress={handleTaskPress}
           showUndo={canUndo}
           onUndo={canUndo ? handleUndo : undefined}
+          language={language}
+          detectedLanguage={detectedLanguage}
         />
       );
     }

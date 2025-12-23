@@ -4,22 +4,26 @@ import { Feather } from "@expo/vector-icons";
 import { useTheme } from "@/hooks/useTheme";
 import { ThemedText } from "@/components/ThemedText";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
-import type { Task, DueSource } from "@/lib/types";
+import type { Task, DueSource, LanguageCode } from "@/lib/types";
 import { formatDueDate } from "@/lib/types";
+import { getTranslation } from "@/lib/translations";
 
 interface TaskPillProps {
   task: Task;
   onPress: () => void;
+  language?: LanguageCode;
+  detectedLanguage?: LanguageCode | null;
 }
 
-function getDueSourceLabel(source: DueSource): string | null {
-  if (source === "explicit") return null;
-  return "Est.";
-}
-
-export function TaskPill({ task, onPress }: TaskPillProps) {
+export function TaskPill({ 
+  task, 
+  onPress,
+  language = "en",
+  detectedLanguage = null,
+}: TaskPillProps) {
   const { theme, isDark } = useTheme();
-  const estimatedLabel = getDueSourceLabel(task.dueSource);
+  const t = (key: Parameters<typeof getTranslation>[1]) => getTranslation(language, key, detectedLanguage);
+  const estimatedLabel = task.dueSource !== "explicit" ? t("estimated") : null;
 
   return (
     <Pressable

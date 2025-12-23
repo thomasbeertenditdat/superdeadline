@@ -100,7 +100,8 @@ type TranslationKey =
   | "snoozeUntil"
   | "estimated"
   | "addedTasks"
-  | "gotIt";
+  | "gotIt"
+  | "undo";
 
 type Translations = Record<LanguageCode, Record<TranslationKey, string>>;
 
@@ -182,6 +183,7 @@ export const translations: Translations = {
     estimated: "Est.",
     addedTasks: "Added {n} task(s)",
     gotIt: "Got it!",
+    undo: "Undo",
   },
   en: {
     settings: "Settings",
@@ -260,6 +262,7 @@ export const translations: Translations = {
     estimated: "Est.",
     addedTasks: "Added {n} task(s)",
     gotIt: "Got it!",
+    undo: "Undo",
   },
   nl: {
     settings: "Instellingen",
@@ -338,6 +341,7 @@ export const translations: Translations = {
     estimated: "Gesch.",
     addedTasks: "{n} taak/taken toegevoegd",
     gotIt: "Begrepen!",
+    undo: "Ongedaan maken",
   },
   fr: {
     settings: "Paramètres",
@@ -416,6 +420,7 @@ export const translations: Translations = {
     estimated: "Est.",
     addedTasks: "{n} tâche(s) ajoutée(s)",
     gotIt: "C'est noté !",
+    undo: "Annuler",
   },
   de: {
     settings: "Einstellungen",
@@ -494,6 +499,7 @@ export const translations: Translations = {
     estimated: "Gesch.",
     addedTasks: "{n} Aufgabe(n) hinzugefügt",
     gotIt: "Verstanden!",
+    undo: "Rückgängig",
   },
   es: {
     settings: "Ajustes",
@@ -572,6 +578,7 @@ export const translations: Translations = {
     estimated: "Est.",
     addedTasks: "{n} tarea(s) añadida(s)",
     gotIt: "Entendido!",
+    undo: "Deshacer",
   },
   it: {
     settings: "Impostazioni",
@@ -650,6 +657,7 @@ export const translations: Translations = {
     estimated: "Stim.",
     addedTasks: "Aggiunto/i {n} compito/i",
     gotIt: "Capito!",
+    undo: "Annulla",
   },
   pt: {
     settings: "Configurações",
@@ -728,6 +736,7 @@ export const translations: Translations = {
     estimated: "Est.",
     addedTasks: "{n} tarefa(s) adicionada(s)",
     gotIt: "Entendido!",
+    undo: "Desfazer",
   },
   pl: {
     settings: "Ustawienia",
@@ -806,6 +815,7 @@ export const translations: Translations = {
     estimated: "Sza.",
     addedTasks: "Dodano {n} zadań",
     gotIt: "Rozumiem!",
+    undo: "Cofnij",
   },
   tr: {
     settings: "Ayarlar",
@@ -884,6 +894,7 @@ export const translations: Translations = {
     estimated: "Tahm.",
     addedTasks: "{n} görev eklendi",
     gotIt: "Anladım!",
+    undo: "Geri al",
   },
   ar: {
     settings: "الإعدادات",
@@ -962,6 +973,7 @@ export const translations: Translations = {
     estimated: "تقد.",
     addedTasks: "تمت إضافة {n} مهمة",
     gotIt: "فهمت!",
+    undo: "تراجع",
   },
 };
 
